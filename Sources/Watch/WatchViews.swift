@@ -218,7 +218,10 @@ struct WatchActiveWorkoutView: View {
         }
         .onReceive(ticker) { tick in
             now = tick
-            if restRemaining > 0 { restRemaining -= 1 }
+            if restRemaining > 0 {
+                restRemaining -= 1
+                RestCuePlayer.shared.handleRestTick(remaining: restRemaining, preferHebrew: store.preferHebrew)
+            }
             crownReps = Double(repEngine.currentReps)
         }
     }

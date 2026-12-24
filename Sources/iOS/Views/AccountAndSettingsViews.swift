@@ -247,6 +247,7 @@ struct SettingsView: View {
     @EnvironmentObject private var store: WorkoutStore
     @EnvironmentObject private var healthKit: HealthKitManager
     @EnvironmentObject private var syncService: WorkoutSyncService
+    @ObservedObject private var restCuePlayer = RestCuePlayer.shared
     @Environment(\.dismiss) private var dismiss
 
     @State private var showImporter = false
@@ -307,6 +308,11 @@ struct SettingsView: View {
                         step: 15
                     )
                     .onChange(of: store.defaultRestSeconds) { _, _ in store.save() }
+
+                    Toggle(
+                        store.preferHebrew ? "צלילי טיימר מנוחה" : "Rest Timer Sounds",
+                        isOn: $restCuePlayer.isEnabled
+                    )
 
                     HStack {
                         Label(store.preferHebrew ? "יחידות משקל" : "Weight Units", systemImage: "scalemass.fill")

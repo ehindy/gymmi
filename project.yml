@@ -20,6 +20,10 @@ targets:
     platform: iOS
     sources:
       - path: Sources/Shared
+        excludes:
+          - Sounds/**
+      - path: Sources/Shared/Sounds
+        buildPhase: resources
       - path: Sources/iOS
     settings:
       base:
@@ -63,6 +67,10 @@ targets:
     platform: watchOS
     sources:
       - path: Sources/Shared
+        excludes:
+          - Sounds/**
+      - path: Sources/Shared/Sounds
+        buildPhase: resources
       - path: Sources/Watch
     settings:
       base:
