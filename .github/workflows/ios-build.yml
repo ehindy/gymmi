@@ -47,3 +47,47 @@ jobs:
             -destination 'generic/platform=watchOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
             build
+
+  build-unsigned-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Gymmi (skip large exercise-assets folder)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Gymmi
+            .github
+
+      - name: Build Gymmi (iOS device, unsigned)
+        working-directory: Gymmi
+        run: |
+          xcodebuild \
+            -project Gymmi.xcodeproj \
+            -scheme Gymmi \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Package Gymmi-unsigned.ipa
+        working-directory: Gymmi
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/Gymmi.app"
+          test -d "$APP_PATH"
+          rm -rf ipa_staging Gymmi-unsigned.ipa
+          mkdir -p ipa_staging/Payload
+          cp -R "$APP_PATH" ipa_staging/Payload/
+          cd ipa_staging && zip -r -y ../Gymmi-unsigned.ipa Payload && cd ..
+          ls -lh Gymmi-unsigned.ipa
+
+      - name: Upload Gymmi-unsigned.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gymmi-unsigned-ipa
+          path: Gymmi/Gymmi-unsigned.ipa
+          retention-days: 14
