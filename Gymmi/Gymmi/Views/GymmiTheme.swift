@@ -118,20 +118,7 @@ struct GymmiDuoSplit<Primary: View, Secondary: View>: View {
     }
 
     var body: some View {
-        #if compiler(>=6.3)
-        if #available(iOS 27.1, *) {
-            ArrangementView {
-                primary
-            } secondary: {
-                secondary
-            }
-            .arrangementStyle(.split)
-        } else {
-            fallbackLayout
-        }
-        #else
         fallbackLayout
-        #endif
     }
 
     @ViewBuilder
