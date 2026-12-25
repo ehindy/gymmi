@@ -1,0 +1,538 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		000000000000000000000002 /* GymmiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000001 /* GymmiApp.swift */; };
+		000000000000000000000004 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000003 /* ContentView.swift */; };
+		000000000000000000000006 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000005 /* Config.swift */; };
+		000000000000000000000008 /* Exercise.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000007 /* Exercise.swift */; };
+		00000000000000000000000A /* Workout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000009 /* Workout.swift */; };
+		00000000000000000000000C /* ExerciseStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000B /* ExerciseStore.swift */; };
+		00000000000000000000000E /* VideoURLBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000D /* VideoURLBuilder.swift */; };
+		000000000000000000000010 /* WorkoutStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000000F /* WorkoutStore.swift */; };
+		000000000000000000000012 /* HealthKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000011 /* HealthKitManager.swift */; };
+		000000000000000000000014 /* WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000013 /* WorkoutView.swift */; };
+		000000000000000000000016 /* ExerciseListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000015 /* ExerciseListView.swift */; };
+		000000000000000000000018 /* ExerciseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000017 /* ExerciseDetailView.swift */; };
+		00000000000000000000001C /* FeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001B /* FeedView.swift */; };
+		00000000000000000000001E /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001D /* ProfileView.swift */; };
+		000000000000000000000022 /* exercises.json in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000021 /* exercises.json */; };
+		000000000000000000000024 /* video-links.json in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000023 /* video-links.json */; };
+		000000000000000000000026 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000025 /* Assets.xcassets */; };
+		00000000000000000000004E /* GymmiWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000041 /* GymmiWatchApp.swift */; };
+		00000000000000000000004F /* WatchContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000042 /* WatchContentView.swift */; };
+		000000000000000000000050 /* WorkoutManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000043 /* WorkoutManager.swift */; };
+		000000000000000000000051 /* MotionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000044 /* MotionManager.swift */; };
+		000000000000000000000052 /* RepCounter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000045 /* RepCounter.swift */; };
+		000000000000000000000053 /* ExerciseDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000046 /* ExerciseDetector.swift */; };
+		000000000000000000000054 /* WatchConnectivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000047 /* WatchConnectivityManager.swift */; };
+		000000000000000000000055 /* SharedModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000048 /* SharedModels.swift */; };
+		000000000000000000000056 /* SharedModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000048 /* SharedModels.swift */; };
+		000000000000000000000057 /* PhoneConnectivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000049 /* PhoneConnectivityManager.swift */; };
+		000000000000000000000058 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004A /* Assets.xcassets */; };
+		000000000000000000000059 /* GymmiWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004D /* GymmiWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		000000000000000000000061 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 00000000000000000000002F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000062;
+			remoteInfo = GymmiWatch;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		000000000000000000000060 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000062 /* GymmiWatch */;
+			targetProxy = 000000000000000000000061 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		00000000000000000000005F /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				000000000000000000000059 /* GymmiWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		000000000000000000000001 /* GymmiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymmiApp.swift; sourceTree = "<group>"; };
+		000000000000000000000003 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		000000000000000000000005 /* Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
+		000000000000000000000007 /* Exercise.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Exercise.swift; sourceTree = "<group>"; };
+		000000000000000000000009 /* Workout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Workout.swift; sourceTree = "<group>"; };
+		00000000000000000000000B /* ExerciseStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseStore.swift; sourceTree = "<group>"; };
+		00000000000000000000000D /* VideoURLBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoURLBuilder.swift; sourceTree = "<group>"; };
+		00000000000000000000000F /* WorkoutStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutStore.swift; sourceTree = "<group>"; };
+		000000000000000000000011 /* HealthKitManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthKitManager.swift; sourceTree = "<group>"; };
+		000000000000000000000013 /* WorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutView.swift; sourceTree = "<group>"; };
+		000000000000000000000015 /* ExerciseListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseListView.swift; sourceTree = "<group>"; };
+		000000000000000000000017 /* ExerciseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDetailView.swift; sourceTree = "<group>"; };
+		00000000000000000000001B /* FeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedView.swift; sourceTree = "<group>"; };
+		00000000000000000000001D /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		000000000000000000000021 /* exercises.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = exercises.json; sourceTree = "<group>"; };
+		000000000000000000000023 /* video-links.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = video-links.json; sourceTree = "<group>"; };
+		000000000000000000000025 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		000000000000000000000027 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		000000000000000000000028 /* Gymmi.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Gymmi.entitlements; sourceTree = "<group>"; };
+		000000000000000000000029 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		00000000000000000000002A /* Gymmi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Gymmi.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000041 /* GymmiWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymmiWatchApp.swift; sourceTree = "<group>"; };
+		000000000000000000000042 /* WatchContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchContentView.swift; sourceTree = "<group>"; };
+		000000000000000000000043 /* WorkoutManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutManager.swift; sourceTree = "<group>"; };
+		000000000000000000000044 /* MotionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionManager.swift; sourceTree = "<group>"; };
+		000000000000000000000045 /* RepCounter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RepCounter.swift; sourceTree = "<group>"; };
+		000000000000000000000046 /* ExerciseDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDetector.swift; sourceTree = "<group>"; };
+		000000000000000000000047 /* WatchConnectivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchConnectivityManager.swift; sourceTree = "<group>"; };
+		000000000000000000000048 /* SharedModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedModels.swift; sourceTree = "<group>"; };
+		000000000000000000000049 /* PhoneConnectivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneConnectivityManager.swift; sourceTree = "<group>"; };
+		00000000000000000000004A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		00000000000000000000004B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		00000000000000000000004C /* GymmiWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GymmiWatch.entitlements; sourceTree = "<group>"; };
+		00000000000000000000004D /* GymmiWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GymmiWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		00000000000000000000002D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000005D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		000000000000000000000030 = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000031 /* Gymmi */,
+				00000000000000000000005A /* GymmiWatch */,
+				00000000000000000000005B /* Shared */,
+				000000000000000000000029 /* README.md */,
+			);
+			sourceTree = "<group>";
+		};
+		000000000000000000000031 /* Gymmi */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000001 /* GymmiApp.swift */,
+				000000000000000000000003 /* ContentView.swift */,
+				000000000000000000000005 /* Config.swift */,
+				000000000000000000000032 /* Models */,
+				000000000000000000000033 /* Services */,
+				000000000000000000000034 /* Views */,
+				000000000000000000000035 /* Resources */,
+				000000000000000000000025 /* Assets.xcassets */,
+				000000000000000000000027 /* Info.plist */,
+				000000000000000000000028 /* Gymmi.entitlements */,
+			);
+			path = Gymmi;
+			sourceTree = "<group>";
+		};
+		000000000000000000000032 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000007 /* Exercise.swift */,
+				000000000000000000000009 /* Workout.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		000000000000000000000033 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				00000000000000000000000B /* ExerciseStore.swift */,
+				00000000000000000000000D /* VideoURLBuilder.swift */,
+				00000000000000000000000F /* WorkoutStore.swift */,
+				000000000000000000000011 /* HealthKitManager.swift */,
+				000000000000000000000049 /* PhoneConnectivityManager.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		000000000000000000000034 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000013 /* WorkoutView.swift */,
+				000000000000000000000015 /* ExerciseListView.swift */,
+				000000000000000000000017 /* ExerciseDetailView.swift */,
+				00000000000000000000001B /* FeedView.swift */,
+				00000000000000000000001D /* ProfileView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		000000000000000000000035 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000021 /* exercises.json */,
+				000000000000000000000023 /* video-links.json */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		00000000000000000000005A /* GymmiWatch */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000041 /* GymmiWatchApp.swift */,
+				000000000000000000000042 /* WatchContentView.swift */,
+				000000000000000000000043 /* WorkoutManager.swift */,
+				000000000000000000000044 /* MotionManager.swift */,
+				000000000000000000000045 /* RepCounter.swift */,
+				000000000000000000000046 /* ExerciseDetector.swift */,
+				000000000000000000000047 /* WatchConnectivityManager.swift */,
+				00000000000000000000004A /* Assets.xcassets */,
+				00000000000000000000004B /* Info.plist */,
+				00000000000000000000004C /* GymmiWatch.entitlements */,
+			);
+			path = GymmiWatch;
+			sourceTree = "<group>";
+		};
+		00000000000000000000005B /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000048 /* SharedModels.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		00000000000000000000002E /* Gymmi */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 00000000000000000000003B /* Build configuration list for PBXNativeTarget "Gymmi" */;
+			buildPhases = (
+				00000000000000000000002B /* Sources */,
+				00000000000000000000002D /* Frameworks */,
+				00000000000000000000002C /* Resources */,
+				00000000000000000000005F /* Embed Watch Content */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000060 /* PBXTargetDependency */,
+			);
+			name = Gymmi;
+			productReference = 00000000000000000000002A /* Gymmi.app */;
+			productType = "com.apple.product-type.application";
+		};
+		000000000000000000000062 /* GymmiWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000065 /* Build configuration list for PBXNativeTarget "GymmiWatch" */;
+			buildPhases = (
+				00000000000000000000005C /* Sources */,
+				00000000000000000000005D /* Frameworks */,
+				00000000000000000000005E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = GymmiWatch;
+			productName = GymmiWatch;
+			productReference = 00000000000000000000004D /* GymmiWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		00000000000000000000002F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					00000000000000000000002E = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					000000000000000000000062 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+				};
+			};
+			buildConfigurationList = 00000000000000000000003A /* Build configuration list for PBXProject "Gymmi" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 000000000000000000000030;
+			productRefGroup = 000000000000000000000030;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				00000000000000000000002E /* Gymmi */,
+				000000000000000000000062 /* GymmiWatch */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		00000000000000000000002C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000022 /* exercises.json in Resources */,
+				000000000000000000000024 /* video-links.json in Resources */,
+				000000000000000000000026 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000005E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000058 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		00000000000000000000002B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000002 /* GymmiApp.swift in Sources */,
+				000000000000000000000004 /* ContentView.swift in Sources */,
+				000000000000000000000006 /* Config.swift in Sources */,
+				000000000000000000000008 /* Exercise.swift in Sources */,
+				00000000000000000000000A /* Workout.swift in Sources */,
+				00000000000000000000000C /* ExerciseStore.swift in Sources */,
+				00000000000000000000000E /* VideoURLBuilder.swift in Sources */,
+				000000000000000000000010 /* WorkoutStore.swift in Sources */,
+				000000000000000000000012 /* HealthKitManager.swift in Sources */,
+				000000000000000000000014 /* WorkoutView.swift in Sources */,
+				000000000000000000000016 /* ExerciseListView.swift in Sources */,
+				000000000000000000000018 /* ExerciseDetailView.swift in Sources */,
+				00000000000000000000001C /* FeedView.swift in Sources */,
+				00000000000000000000001E /* ProfileView.swift in Sources */,
+				000000000000000000000056 /* SharedModels.swift in Sources */,
+				000000000000000000000057 /* PhoneConnectivityManager.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		00000000000000000000005C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				00000000000000000000004E /* GymmiWatchApp.swift in Sources */,
+				00000000000000000000004F /* WatchContentView.swift in Sources */,
+				000000000000000000000050 /* WorkoutManager.swift in Sources */,
+				000000000000000000000051 /* MotionManager.swift in Sources */,
+				000000000000000000000052 /* RepCounter.swift in Sources */,
+				000000000000000000000053 /* ExerciseDetector.swift in Sources */,
+				000000000000000000000054 /* WatchConnectivityManager.swift in Sources */,
+				000000000000000000000055 /* SharedModels.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		000000000000000000000036 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+			};
+			name = Debug;
+		};
+		000000000000000000000037 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				ENABLE_NS_ASSERTIONS = NO;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		000000000000000000000038 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Gymmi/Gymmi.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Gymmi/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gymmi.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		000000000000000000000039 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Gymmi/Gymmi.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Gymmi/Info.plist;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gymmi.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		000000000000000000000063 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = GymmiWatch/GymmiWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GymmiWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gymmi.app.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+			};
+			name = Debug;
+		};
+		000000000000000000000064 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = GymmiWatch/GymmiWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GymmiWatch/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks");
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gymmi.app.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+				ENABLE_NS_ASSERTIONS = NO;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		00000000000000000000003A /* Build configuration list for PBXProject "Gymmi" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000036 /* Debug */,
+				000000000000000000000037 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		00000000000000000000003B /* Build configuration list for PBXNativeTarget "Gymmi" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000038 /* Debug */,
+				000000000000000000000039 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000065 /* Build configuration list for PBXNativeTarget "GymmiWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000063 /* Debug */,
+				000000000000000000000064 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 00000000000000000000002F /* Project object */;
+}

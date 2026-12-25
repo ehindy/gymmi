@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Gymmi</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>AccentColor</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.gymmi.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>gymmi</string>
+				<string>gymmiapp</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Allow Gymmi access to your camera to add photos and videos to your workouts.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Gymmi uses your photo library to attach workout photos.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Health data is used for workout tracking (e.g. calories, recovery), as well as recommending workouts.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Health write permissions are used to save Gymmi workouts to Apple Fitness and Apple Health.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Gymmi uses motion data to improve auto-detection of exercises.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Gymmi uses your microphone when you record workout videos.</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>Gymmi uses this data to personalize your fitness journey.</string>
+</dict>
+</plist>
