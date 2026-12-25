@@ -12,7 +12,18 @@ struct GymmiApp: App {
                 .environmentObject(exerciseStore)
                 .environmentObject(workoutStore)
                 .environmentObject(phoneConnectivity)
-                .onAppear { phoneConnectivity.activate() }
+                .onAppear {
+                    phoneConnectivity.onMetrics = { [workoutStore] metrics in
+                        workoutStore.applyWatchMetrics(metrics)
+                    }
+                    phoneConnectivity.onSetCompleted = { [workoutStore] slug, reps, setIndex in
+                        workoutStore.applyWatchSetCompleted(exerciseSlug: slug, reps: reps, setIndex: setIndex)
+                    }
+                    phoneConnectivity.onWorkoutEnded = { [workoutStore] totalSets, duration in
+                        workoutStore.applyWatchWorkoutEnded(totalSets: totalSets, durationSeconds: duration)
+                    }
+                    phoneConnectivity.activate()
+                }
                 .preferredColorScheme(.dark)
         }
     }

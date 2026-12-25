@@ -3,6 +3,7 @@ import AVKit
 
 struct ExerciseDetailView: View {
     @EnvironmentObject private var store: ExerciseStore
+    @EnvironmentObject private var workoutStore: WorkoutStore
     let exercise: Exercise
     @State private var player: AVPlayer?
 
@@ -46,8 +47,10 @@ struct ExerciseDetailView: View {
                 VStack(spacing: 8) {
                     Image(systemName: "play.slash").font(.largeTitle)
                     Text(store.hasVideo(exercise)
-                         ? "Set your server URL in Profile to stream this video."
-                         : "No video for this exercise yet.")
+                         ? (workoutStore.preferHebrew ? "הגדר כתובת שרת בפרופיל כדי להזרים את הסרטון." : "Set your server URL in Profile to stream this video.")
+                         : (workoutStore.preferHebrew
+                            ? "אין וידאו לתרגיל הזה. הוא אחד מ־88 התרגילים בספרייה שלא היה להם סרטון בשרת המקורי."
+                            : "No video for this exercise. It is one of the 88 library exercises that had no video on the original server."))
                         .font(.subheadline).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }

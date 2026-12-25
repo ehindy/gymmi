@@ -230,6 +230,119 @@ final class WorkoutStore: ObservableObject {
             .map(\.totalVolumeKg)
     }
 
+    // MARK: - Apple Watch data -> workout log
+    //
+    // Watch metrics/sets/end events are persisted into the active workout
+    // (created on the fly for watch-only workouts) so heart rate, calories,
+    // reps and sets survive in history instead of living only in memory.
+
+    private func activeWatchWorkoutIndex(startedAt: Date) -> Int {
+        if let idx = workouts.indices
+            .filter({ workouts[$0].finishedAt == nil && abs(workouts[$0].date.timeIntervalSince(startedAt)) < 12 * 3600 })
+            .max(by: { workouts[$0].date < workouts[$1].date }) {
+            return idx
+        }
+        let workout = Workout(title: "Watch Workout", kind: .strength, date: startedAt)
+        workouts.insert(workout, at: 0)
+        return 0
+    }
+
+    private func entryIndex(in workout: inout Workout, slug: String) -> Int {
+        if let idx = workout.entries.firstIndex(where: { $0.exerciseSlug == slug }) { return idx }
+        workout.entries.append(WorkoutEntry(
+            exerciseSlug: slug,
+            exerciseName: Exercise.displayName(for: slug),
+            sets: []))
+        return workout.entries.count - 1
+    }
+
+    func applyWatchMetrics(_ metrics: WatchLiveMetrics) {
+        let startedAt = metrics.timestamp.addingTimeInterval(-max(0, metrics.elapsedSeconds))
+        let idx = activeWatchWorkoutIndex(startedAt: startedAt)
+        var workout = workouts[idx]
+        let before = workout
+
+        if metrics.heartRateBPM > 0 {
+            let last = workout.heartRateSamples.last
+            if last == nil || metrics.timestamp.timeIntervalSince(last!.timestamp) >= 4 {
+                workout.heartRateSamples.append(
+                    HeartRateSample(timestamp: metrics.timestamp, bpm: metrics.heartRateBPM))
+            }
+            workout.averageHeartRate = workout.realAverageHeartRate
+            workout.maxHeartRate = workout.realMaxHeartRate
+        }
+        if metrics.activeEnergyKcal > 0 {
+            workout.activeCalories = max(workout.activeCalories ?? 0, metrics.activeEnergyKcal)
+        }
+        if let slug = metrics.currentExerciseSlug, metrics.currentReps > 0 {
+            let eIdx = entryIndex(in: &workout, slug: slug)
+            if let lastIdx = workout.entries[eIdx].sets.indices.last,
+               !workout.entries[eIdx].sets[lastIdx].completed {
+                workout.entries[eIdx].sets[lastIdx].reps = metrics.currentReps
+            } else if workout.entries[eIdx].sets.last?.completed != false {
+                workout.entries[eIdx].sets.append(
+                    WorkoutSet(reps: metrics.currentReps, completed: false))
+            }
+        }
+        if workout != before { workouts[idx] = workout }
+    }
+
+    func applyWatchSetCompleted(exerciseSlug: String, reps: Int, setIndex: Int) {
+        let idx = activeWatchWorkoutIndex(startedAt: Date())
+        var workout = workouts[idx]
+        let eIdx = entryIndex(in: &workout, slug: exerciseSlug)
+        // setIndex is the watch's global completed-set count; map it onto
+        // this exercise's sets, appending when the phone has fewer.
+        let target = max(0, min(setIndex - 1, workout.entries[eIdx].sets.count))
+        if target < workout.entries[eIdx].sets.count {
+            workout.entries[eIdx].sets[target].reps = reps
+            workout.entries[eIdx].sets[target].completed = true
+        } else {
+            workout.entries[eIdx].sets.append(WorkoutSet(reps: reps, completed: true))
+        }
+        workouts[idx] = workout
+    }
+
+    func applyWatchWorkoutEnded(totalSets: Int, durationSeconds: Double) {
+        let endedAt = Date()
+        let startedAt = endedAt.addingTimeInterval(-max(0, durationSeconds))
+        let idx = activeWatchWorkoutIndex(startedAt: startedAt)
+        var workout = workouts[idx]
+        workout.finishedAt = durationSeconds > 0
+            ? workout.date.addingTimeInterval(durationSeconds)
+            : endedAt
+        workout.averageHeartRate = workout.realAverageHeartRate ?? workout.averageHeartRate
+        workout.maxHeartRate = workout.realMaxHeartRate ?? workout.maxHeartRate
+        if workout.heartRateZoneSeconds == nil {
+            workout.heartRateZoneSeconds = workout.realHeartRateZoneSeconds
+        }
+        _ = totalSets // sets themselves arrive via setCompleted/metrics
+        workouts[idx] = workout
+        workouts.sort { $0.date > $1.date }
+    }
+
+    // MARK: - Motra Excel import
+
+    /// Imports a Motra workouts export (.xlsx). Skips workouts already in
+    /// the log (same start time + title) so re-importing is safe.
+    /// Returns (imported, skipped, setsImported).
+    func importMotraXLSX(_ data: Data, exerciseSlugByName: [String: String]) throws -> (imported: Int, skipped: Int, sets: Int) {
+        let parsed = try MotraImport.parse(data: data, exerciseSlugByName: exerciseSlugByName)
+        let existing = Set(workouts.map { "\($0.date.timeIntervalSince1970)|\($0.title)" })
+        var imported: [Workout] = []
+        var skipped = 0
+        for workout in parsed {
+            if existing.contains("\(workout.date.timeIntervalSince1970)|\(workout.title)") {
+                skipped += 1
+            } else {
+                imported.append(workout)
+            }
+        }
+        workouts.append(contentsOf: imported)
+        workouts.sort { $0.date > $1.date }
+        return (imported.count, skipped, imported.reduce(0) { $0 + $1.totalSets })
+    }
+
     func exportWorkoutsCSV() -> String {
         var csv = "date,workout,exercise,set,reps,weight,unit,completed\n"
         let df = ISO8601DateFormatter()

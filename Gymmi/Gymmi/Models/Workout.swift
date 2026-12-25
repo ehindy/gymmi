@@ -116,6 +116,9 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
     var isWarmup: Bool = false
     var isPersonalRecord: Bool = false
     var restSeconds: TimeInterval?
+    /// Set duration / distance when known (cardio sets, imported workouts).
+    var durationSeconds: TimeInterval?
+    var distanceMeters: Double?
 
     var volumeKg: Double {
         (completed && !isWarmup) ? weightKg * Double(reps) : 0
@@ -128,7 +131,9 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
         completed: Bool = false,
         isWarmup: Bool = false,
         isPersonalRecord: Bool = false,
-        restSeconds: TimeInterval? = nil
+        restSeconds: TimeInterval? = nil,
+        durationSeconds: TimeInterval? = nil,
+        distanceMeters: Double? = nil
     ) {
         self.id = id
         self.weightKg = weightKg
@@ -137,10 +142,12 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
         self.isWarmup = isWarmup
         self.isPersonalRecord = isPersonalRecord
         self.restSeconds = restSeconds
+        self.durationSeconds = durationSeconds
+        self.distanceMeters = distanceMeters
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, weightKg, reps, completed, isWarmup, isPersonalRecord, restSeconds
+        case id, weightKg, reps, completed, isWarmup, isPersonalRecord, restSeconds, durationSeconds, distanceMeters
     }
 
     init(from decoder: Decoder) throws {
@@ -152,6 +159,8 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
         isWarmup = try c.decodeIfPresent(Bool.self, forKey: .isWarmup) ?? false
         isPersonalRecord = try c.decodeIfPresent(Bool.self, forKey: .isPersonalRecord) ?? false
         restSeconds = try c.decodeIfPresent(TimeInterval.self, forKey: .restSeconds)
+        durationSeconds = try c.decodeIfPresent(TimeInterval.self, forKey: .durationSeconds)
+        distanceMeters = try c.decodeIfPresent(Double.self, forKey: .distanceMeters)
     }
 }
 
@@ -162,6 +171,12 @@ struct WorkoutEntry: Codable, Identifiable, Hashable {
     var sets: [WorkoutSet] = [WorkoutSet()]
 }
 
+/// One real heart-rate measurement (from the watch). Never synthesized.
+struct HeartRateSample: Codable, Hashable {
+    var timestamp: Date
+    var bpm: Double
+}
+
 struct Workout: Codable, Identifiable, Hashable {
     var id = UUID()
     var title: String = "Workout"
@@ -170,6 +185,15 @@ struct Workout: Codable, Identifiable, Hashable {
     var entries: [WorkoutEntry] = []
     var finishedAt: Date?
     var averageHeartRate: Double?
+    var maxHeartRate: Double?
+    /// Real HR samples recorded during the workout (watch). Empty = no data.
+    var heartRateSamples: [HeartRateSample] = []
+    /// Seconds spent in HR zones 1...5 when known from an import
+    /// (e.g. Motra export). nil = not imported; zones are then computed
+    /// from heartRateSamples, or shown as unavailable.
+    var heartRateZoneSeconds: [Double]?
+    /// Perceived effort (1...10) when recorded/imported.
+    var effort: Int?
     var activeCalories: Double?
     var sourceTemplateName: String?
     var notes: String = ""
@@ -182,6 +206,10 @@ struct Workout: Codable, Identifiable, Hashable {
         entries: [WorkoutEntry] = [],
         finishedAt: Date? = nil,
         averageHeartRate: Double? = nil,
+        maxHeartRate: Double? = nil,
+        heartRateSamples: [HeartRateSample] = [],
+        heartRateZoneSeconds: [Double]? = nil,
+        effort: Int? = nil,
         activeCalories: Double? = nil,
         sourceTemplateName: String? = nil,
         notes: String = ""
@@ -193,13 +221,17 @@ struct Workout: Codable, Identifiable, Hashable {
         self.entries = entries
         self.finishedAt = finishedAt
         self.averageHeartRate = averageHeartRate
+        self.maxHeartRate = maxHeartRate
+        self.heartRateSamples = heartRateSamples
+        self.heartRateZoneSeconds = heartRateZoneSeconds
+        self.effort = effort
         self.activeCalories = activeCalories
         self.sourceTemplateName = sourceTemplateName
         self.notes = notes
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, title, kind, date, entries, finishedAt, averageHeartRate, activeCalories, sourceTemplateName, notes
+        case id, title, kind, date, entries, finishedAt, averageHeartRate, maxHeartRate, heartRateSamples, heartRateZoneSeconds, effort, activeCalories, sourceTemplateName, notes
     }
 
     init(from decoder: Decoder) throws {
@@ -211,6 +243,10 @@ struct Workout: Codable, Identifiable, Hashable {
         entries = try c.decodeIfPresent([WorkoutEntry].self, forKey: .entries) ?? []
         finishedAt = try c.decodeIfPresent(Date.self, forKey: .finishedAt)
         averageHeartRate = try c.decodeIfPresent(Double.self, forKey: .averageHeartRate)
+        maxHeartRate = try c.decodeIfPresent(Double.self, forKey: .maxHeartRate)
+        heartRateSamples = try c.decodeIfPresent([HeartRateSample].self, forKey: .heartRateSamples) ?? []
+        heartRateZoneSeconds = try c.decodeIfPresent([Double].self, forKey: .heartRateZoneSeconds)
+        effort = try c.decodeIfPresent(Int.self, forKey: .effort)
         activeCalories = try c.decodeIfPresent(Double.self, forKey: .activeCalories)
         sourceTemplateName = try c.decodeIfPresent(String.self, forKey: .sourceTemplateName)
         notes = try c.decodeIfPresent(String.self, forKey: .notes) ?? ""
@@ -218,6 +254,56 @@ struct Workout: Codable, Identifiable, Hashable {
 
     var duration: TimeInterval {
         max(0, (finishedAt ?? Date()).timeIntervalSince(date))
+    }
+
+    // MARK: Real heart-rate data (no invented fallbacks)
+
+    /// Zone boundaries in bpm: zone 1 <105, 2: 105-123, 3: 124-141,
+    /// 4: 142-158, 5: 159+. Matches the ranges the app always displayed.
+    static let heartRateZoneUpperBounds: [Double] = [105, 124, 142, 159]
+
+    static func heartRateZoneIndex(bpm: Double) -> Int {
+        for (i, bound) in heartRateZoneUpperBounds.enumerated() where bpm < bound { return i }
+        return 4
+    }
+
+    var hasHeartRateData: Bool {
+        !heartRateSamples.isEmpty
+            || (heartRateZoneSeconds?.contains { $0 > 0 } ?? false)
+            || (averageHeartRate ?? 0) > 0
+    }
+
+    /// Average from real samples when present, else the stored average
+    /// (only if one was actually recorded/imported). nil = no data.
+    var realAverageHeartRate: Double? {
+        if !heartRateSamples.isEmpty {
+            return heartRateSamples.reduce(0) { $0 + $1.bpm } / Double(heartRateSamples.count)
+        }
+        if let averageHeartRate, averageHeartRate > 0 { return averageHeartRate }
+        return nil
+    }
+
+    var realMaxHeartRate: Double? {
+        if let m = heartRateSamples.map(\.bpm).max() { return m }
+        if let maxHeartRate, maxHeartRate > 0 { return maxHeartRate }
+        return nil
+    }
+
+    /// Seconds in zones 1...5 from imported durations or real samples.
+    /// nil when neither exists — the UI must show an empty state.
+    var realHeartRateZoneSeconds: [Double]? {
+        if let zones = heartRateZoneSeconds, zones.count == 5, zones.contains(where: { $0 > 0 }) {
+            return zones
+        }
+        guard heartRateSamples.count >= 2 else { return nil }
+        let sorted = heartRateSamples.sorted { $0.timestamp < $1.timestamp }
+        var zones = [Double](repeating: 0, count: 5)
+        for i in 0..<(sorted.count - 1) {
+            // Cap gaps (paused/disconnected) so they don't inflate a zone.
+            let dt = min(15, max(0, sorted[i + 1].timestamp.timeIntervalSince(sorted[i].timestamp)))
+            zones[Self.heartRateZoneIndex(bpm: sorted[i].bpm)] += dt
+        }
+        return zones.contains { $0 > 0 } ? zones : nil
     }
 
     var totalSets: Int { entries.reduce(0) { $0 + $1.sets.count } }

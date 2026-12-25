@@ -2,13 +2,22 @@ import SwiftUI
 
 struct ExerciseListView: View {
     @EnvironmentObject private var store: ExerciseStore
+    @EnvironmentObject private var workoutStore: WorkoutStore
     @State private var search = ""
     @State private var muscle: String? = nil
+    @State private var videoFilter: VideoFilter = .all
+
+    enum VideoFilter: CaseIterable {
+        case all, withVideo, noVideo
+    }
     /// אם מוגדר, בחירת תרגיל קוראת לפונקציה במקום לפתוח פרטים (למשל הוספה לאימון).
     var onSelect: ((Exercise) -> Void)? = nil
 
     private var filtered: [Exercise] {
         store.exercises.filter { ex in
+            (videoFilter == .all
+                || (videoFilter == .withVideo && store.hasVideo(ex))
+                || (videoFilter == .noVideo && !store.hasVideo(ex))) &&
             (muscle == nil || ex.primaryMuscles.contains(muscle!)) &&
             (search.isEmpty || ex.name.localizedCaseInsensitiveContains(search)
                 || ex.alternativeNames.contains { $0.localizedCaseInsensitiveContains(search) })
@@ -20,6 +29,14 @@ struct ExerciseListView: View {
             VStack(spacing: 0) {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
+                        chip(title: workoutStore.preferHebrew ? "עם וידאו" : "With video",
+                             selected: videoFilter == .withVideo) {
+                            videoFilter = videoFilter == .withVideo ? .all : .withVideo
+                        }
+                        chip(title: workoutStore.preferHebrew ? "בלי וידאו" : "No video",
+                             selected: videoFilter == .noVideo) {
+                            videoFilter = videoFilter == .noVideo ? .all : .noVideo
+                        }
                         chip(title: "All", selected: muscle == nil) { muscle = nil }
                         ForEach(store.muscleGroups, id: \.self) { group in
                             chip(title: Exercise.displayName(for: group), selected: muscle == group) {
@@ -38,6 +55,11 @@ struct ExerciseListView: View {
                     }
                 }
                 .listStyle(.plain)
+                Text(workoutStore.preferHebrew
+                     ? "\(filtered.count) תרגילים · ל־\(store.videoPaths.count) מתוך \(store.exercises.count) יש וידאו"
+                     : "\(filtered.count) exercises · \(store.videoPaths.count) of \(store.exercises.count) have video")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .padding(.vertical, 6)
             }
             .navigationTitle("Exercises")
             .searchable(text: $search, prompt: "Search exercises")
@@ -65,6 +87,13 @@ struct ExerciseListView: View {
             Spacer()
             if store.hasVideo(exercise) {
                 Image(systemName: "play.circle.fill").foregroundStyle(.secondary)
+            } else {
+                Label(workoutStore.preferHebrew ? "אין וידאו" : "No video", systemImage: "play.slash")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(Color.secondary.opacity(0.15))
+                    .clipShape(Capsule())
             }
         }
     }

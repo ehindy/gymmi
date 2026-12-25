@@ -243,10 +243,18 @@ struct WorkoutDetailView: View {
 
     private var primaryMuscles: [GymmiMuscleGroup] { workout.primaryMuscles(using: exerciseStore) }
 
+    /// Real HR samples downsampled to at most 40 bucket averages.
+    /// Empty when the workout has no recorded samples — no fake curve.
     private var hrBars: [Double] {
-        let avg = workout.averageHeartRate ?? 129
-        let offsets: [Double] = [-18, -6, 12, 26, 14, 22, 8, -4, 4, -12, -8, -16, 6, 14, 20, 8, 2, -2, -8, -4, -10, -24, -22]
-        return offsets.map { max(85, min(185, avg + $0)) }
+        let samples = workout.heartRateSamples.sorted { $0.timestamp < $1.timestamp }
+        guard !samples.isEmpty else { return [] }
+        let buckets = min(40, samples.count)
+        return (0..<buckets).map { b in
+            let lo = b * samples.count / buckets
+            let hi = max(lo + 1, (b + 1) * samples.count / buckets)
+            let slice = samples[lo..<hi]
+            return slice.reduce(0) { $0 + $1.bpm } / Double(slice.count)
+        }
     }
 
     var body: some View {
@@ -301,6 +309,11 @@ struct WorkoutDetailView: View {
             }
             .presentationDetents([.medium])
         }
+        .onChange(of: workoutStore.workouts) { _, newWorkouts in
+            if let updated = newWorkouts.first(where: { $0.id == workout.id }), updated != workout {
+                workout = updated
+            }
+        }
         .onReceive(ticker) { _ in
             if restRemaining > 0 {
                 restRemaining -= 1
@@ -351,7 +364,7 @@ struct WorkoutDetailView: View {
             Spacer()
             VStack(alignment: .leading, spacing: 4) {
                 Text(workoutStore.preferHebrew ? "קלוריות" : "Calories").font(.caption).foregroundStyle(GymmiTheme.textSecondary)
-                Text("\(Int(workout.activeCalories ?? 0)) kcal").font(.headline.monospacedDigit())
+                Text(workout.activeCalories.map { "\(Int($0)) kcal" } ?? "—").font(.headline.monospacedDigit())
             }
         }
     }
@@ -428,50 +441,83 @@ struct WorkoutDetailView: View {
     }
 
     private var heartRateCard: some View {
-        let avg = Int(workout.averageHeartRate ?? 129)
-        return VStack(alignment: .leading, spacing: 12) {
-            Text(workoutStore.preferHebrew ? "דופק ממוצע" : "Average Heart Rate").font(.caption).foregroundStyle(GymmiTheme.textSecondary)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("\(avg)").font(.title2.monospacedDigit().bold())
-                Text("BPM").font(.subheadline.bold()).foregroundStyle(GymmiTheme.bronze)
-            }
-            HStack(alignment: .bottom, spacing: 4) {
-                ForEach(Array(hrBars.enumerated()), id: \.offset) { _, bpm in
-                    Capsule().fill(GymmiTheme.heartRed)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 110 * max(0.12, min(1.0, (bpm - 85) / 100.0)))
+        VStack(alignment: .leading, spacing: 12) {
+            Text(workoutStore.preferHebrew ? "דופק ממוצע" : "Average Heart Rate")
+                .font(.caption).foregroundStyle(GymmiTheme.textSecondary)
+            if let avg = workout.realAverageHeartRate {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text("\(Int(avg.rounded()))").font(.title2.monospacedDigit().bold())
+                    Text("BPM").font(.subheadline.bold()).foregroundStyle(GymmiTheme.bronze)
+                    if let maxHR = workout.realMaxHeartRate {
+                        Text(workoutStore.preferHebrew ? "· מקס׳ \(Int(maxHR.rounded()))" : "· max \(Int(maxHR.rounded()))")
+                            .font(.caption).foregroundStyle(GymmiTheme.textSecondary)
+                    }
                 }
+                if !hrBars.isEmpty {
+                    let lo = min(60, hrBars.min() ?? 60)
+                    let hi = max(lo + 10, hrBars.max() ?? lo + 10)
+                    HStack(alignment: .bottom, spacing: 4) {
+                        ForEach(Array(hrBars.enumerated()), id: \.offset) { _, bpm in
+                            Capsule().fill(GymmiTheme.heartRed)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 110 * max(0.08, min(1.0, (bpm - lo) / (hi - lo))))
+                        }
+                    }
+                    .frame(height: 115, alignment: .bottom)
+                } else {
+                    Text(workoutStore.preferHebrew
+                         ? "אין דגימות דופק לאימון הזה, לכן אין גרף."
+                         : "No heart-rate samples for this workout, so no graph.")
+                        .font(.caption).foregroundStyle(GymmiTheme.textSecondary)
+                }
+            } else {
+                Label(workoutStore.preferHebrew ? "אין נתוני דופק לאימון הזה" : "No heart-rate data for this workout",
+                      systemImage: "heart.slash")
+                    .font(.subheadline).foregroundStyle(GymmiTheme.textSecondary)
+                Text(workoutStore.preferHebrew
+                     ? "דופק יופיע כאן כשאימון יוקלט עם Apple Watch או ייובא עם אזורי דופק."
+                     : "Heart rate appears here when a workout is recorded with Apple Watch or imported with zones.")
+                    .font(.caption).foregroundStyle(GymmiTheme.textSecondary)
             }
-            .frame(height: 115, alignment: .bottom)
         }
         .gymmiCard()
     }
 
     private var heartRateZonesCard: some View {
-        let zones: [(Int, String, String, Color, Double)] = [
-            (1, "07:27", "<105 bpm", .blue, 0.22),
-            (2, "11:41", "106-123 bpm", .mint, 0.34),
-            (3, "36:16", "124-141 bpm", GymmiTheme.accent, 0.92),
-            (4, "07:27", "142-158 bpm", .orange, 0.22),
-            (5, "01:12", "159+ bpm", GymmiTheme.heartRed, 0.06)
-        ]
+        let zoneColors: [Color] = [.blue, .mint, GymmiTheme.accent, .orange, GymmiTheme.heartRed]
+        let zoneRanges = ["<105 bpm", "105-123 bpm", "124-141 bpm", "142-158 bpm", "159+ bpm"]
         return VStack(alignment: .leading, spacing: 10) {
             Text(workoutStore.preferHebrew ? "אזורי דופק" : "Heart Rate Training Zones").font(.headline)
-            ForEach(zones, id: \.0) { z, dur, rng, col, frac in
-                HStack(spacing: 8) {
-                    Text("\(z)").font(.caption.bold()).frame(width: 14)
-                    GeometryReader { geo in
-                        HStack(spacing: 6) {
-                            RoundedRectangle(cornerRadius: 6).fill(col).frame(width: max(8, (geo.size.width - 55) * frac), height: 20)
-                            Text(dur).font(.caption.monospacedDigit().weight(.semibold))
+            if let zones = workout.realHeartRateZoneSeconds {
+                let maxZone = max(1, zones.max() ?? 1)
+                ForEach(Array(zones.enumerated()), id: \.offset) { idx, seconds in
+                    HStack(spacing: 8) {
+                        Text("\(idx + 1)").font(.caption.bold()).frame(width: 14)
+                        GeometryReader { geo in
+                            HStack(spacing: 6) {
+                                RoundedRectangle(cornerRadius: 6).fill(zoneColors[idx])
+                                    .frame(width: max(seconds > 0 ? 8 : 0, (geo.size.width - 55) * (seconds / maxZone)), height: 20)
+                                Text(Self.zoneDuration(seconds)).font(.caption.monospacedDigit().weight(.semibold))
+                            }
                         }
+                        .frame(height: 20)
+                        Text(zoneRanges[idx]).font(.caption2.monospacedDigit()).foregroundStyle(GymmiTheme.textSecondary)
                     }
-                    .frame(height: 20)
-                    Text(rng).font(.caption2.monospacedDigit()).foregroundStyle(GymmiTheme.textSecondary)
                 }
+            } else {
+                Text(workoutStore.preferHebrew
+                     ? "אין נתוני אזורי דופק לאימון הזה."
+                     : "No heart-rate zone data for this workout.")
+                    .font(.caption).foregroundStyle(GymmiTheme.textSecondary)
             }
         }
         .gymmiCard()
+    }
+
+    private static func zoneDuration(_ seconds: Double) -> String {
+        let total = Int(seconds.rounded())
+        if total >= 3600 { return String(format: "%d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60) }
+        return String(format: "%02d:%02d", total / 60, total % 60)
     }
 
     private func sourceTemplateCard(name: String) -> some View {

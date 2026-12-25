@@ -138,6 +138,7 @@ struct ProfileView: View {
 
 struct SettingsSheetView: View {
     @EnvironmentObject private var workoutStore: WorkoutStore
+    @EnvironmentObject private var exerciseStore: ExerciseStore
     @EnvironmentObject private var phoneConnectivity: PhoneConnectivityManager
     @ObservedObject private var restCuePlayer = RestCuePlayer.shared
     @Environment(\.dismiss) private var dismiss
@@ -233,7 +234,7 @@ struct SettingsSheetView: View {
                         Label(workoutStore.preferHebrew ? "ייצא נתוני אימונים (CSV)" : "Export Workout Data", systemImage: "square.and.arrow.up")
                     }
                     Button { showImporter = true } label: {
-                        Label(workoutStore.preferHebrew ? "ייבא נתוני אימונים (CSV)" : "Import Workout Data", systemImage: "square.and.arrow.down")
+                        Label(workoutStore.preferHebrew ? "ייבא אימונים (Motra Excel / CSV)" : "Import Workouts (Motra Excel / CSV)", systemImage: "square.and.arrow.down")
                     }
                     if !importMessage.isEmpty {
                         Text(importMessage).font(.caption).foregroundStyle(GymmiTheme.accent)
@@ -249,14 +250,33 @@ struct SettingsSheetView: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
                 }
             }
-            .fileImporter(isPresented: $showImporter, allowedContentTypes: [.commaSeparatedText, .plainText], allowsMultipleSelection: false) { result in
-                if case .success(let urls) = result, let url = urls.first {
-                    let accessed = url.startAccessingSecurityScopedResource()
-                    defer { if accessed { url.stopAccessingSecurityScopedResource() } }
-                    if let content = try? String(contentsOf: url, encoding: .utf8) {
-                        let count = workoutStore.importCSV(content)
-                        importMessage = workoutStore.preferHebrew ? "יובאו \(count) אימונים." : "Imported \(count) workouts."
+            .fileImporter(isPresented: $showImporter,
+                          allowedContentTypes: [.commaSeparatedText, .plainText, .spreadsheet,
+                                                UTType(filenameExtension: "xlsx")].compactMap { $0 },
+                          allowsMultipleSelection: false) { result in
+                guard case .success(let urls) = result, let url = urls.first else { return }
+                let accessed = url.startAccessingSecurityScopedResource()
+                defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? Data(contentsOf: url) else {
+                    importMessage = workoutStore.preferHebrew ? "לא הצלחתי לקרוא את הקובץ." : "Could not read the file."
+                    return
+                }
+                let isXLSX = url.pathExtension.lowercased() == "xlsx" || data.starts(with: [0x50, 0x4B])
+                if isXLSX {
+                    let slugByName = Dictionary(
+                        exerciseStore.exercises.map { ($0.name.lowercased(), $0.slug) },
+                        uniquingKeysWith: { first, _ in first })
+                    do {
+                        let result = try workoutStore.importMotraXLSX(data, exerciseSlugByName: slugByName)
+                        importMessage = workoutStore.preferHebrew
+                            ? "יובאו \(result.imported) אימונים (\(result.sets) סטים). דולגו \(result.skipped) שכבר היו ביומן."
+                            : "Imported \(result.imported) workouts (\(result.sets) sets). Skipped \(result.skipped) already in the log."
+                    } catch {
+                        importMessage = error.localizedDescription
                     }
+                } else if let content = String(data: data, encoding: .utf8) {
+                    let count = workoutStore.importCSV(content)
+                    importMessage = workoutStore.preferHebrew ? "יובאו \(count) אימונים." : "Imported \(count) workouts."
                 }
             }
         }

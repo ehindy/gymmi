@@ -73,6 +73,17 @@ struct WatchContentView: View {
                 Text(timeString(workout.elapsedSeconds))
                     .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
 
+                if let estimate = workout.detectedEstimate {
+                    VStack(spacing: 1) {
+                        Text("Estimated: \(estimate.pattern.displayName)")
+                            .font(.caption2).multilineTextAlignment(.center)
+                        Text(estimate.isModelBased
+                             ? "model · \(Int(estimate.confidence * 100))%"
+                             : "motion estimate, not ML · \(Int(estimate.confidence * 100))%")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+
                 Button("Done Set ✓") { workout.completeSet() }
                     .buttonStyle(.borderedProminent)
 

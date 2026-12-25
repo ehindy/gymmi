@@ -10,6 +10,12 @@ final class PhoneConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
     @Published private(set) var latestMetrics: WatchLiveMetrics?
     @Published private(set) var lastCompletedSet: (exerciseSlug: String, reps: Int, setIndex: Int)?
 
+    /// Persistence hooks, wired by the app to WorkoutStore so watch data
+    /// lands in the workout log instead of only living in memory.
+    var onMetrics: (@MainActor (WatchLiveMetrics) -> Void)?
+    var onSetCompleted: (@MainActor (_ exerciseSlug: String, _ reps: Int, _ setIndex: Int) -> Void)?
+    var onWorkoutEnded: (@MainActor (_ totalSets: Int, _ durationSeconds: Double) -> Void)?
+
     private override init() { super.init() }
 
     func activate() {
@@ -67,10 +73,13 @@ final class PhoneConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
             switch message {
             case .metrics(let metrics):
                 self.latestMetrics = metrics
+                MainActor.assumeIsolated { self.onMetrics?(metrics) }
             case .setCompleted(let slug, let reps, let setIndex):
                 self.lastCompletedSet = (slug, reps, setIndex)
-            case .workoutEnded:
+                MainActor.assumeIsolated { self.onSetCompleted?(slug, reps, setIndex) }
+            case .workoutEnded(let totalSets, let durationSeconds):
                 self.latestMetrics = nil
+                MainActor.assumeIsolated { self.onWorkoutEnded?(totalSets, durationSeconds) }
             case .plan, .selectExercise:
                 break // phone -> watch only
             }

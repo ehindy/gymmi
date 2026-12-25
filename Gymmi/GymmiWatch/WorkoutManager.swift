@@ -17,6 +17,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var completedSets = 0
     @Published private(set) var currentExercise: WatchExercise?
     @Published private(set) var detectedPattern: MovementPattern = .unknown
+    @Published private(set) var detectedEstimate: MovementEstimate?
     @Published var authorizationError: String?
 
     let motionManager = MotionManager()
@@ -45,8 +46,11 @@ final class WorkoutManager: NSObject, ObservableObject {
             self.repEngine.process(sample)
             self.sampleCounter += 1
             if self.sampleCounter % 100 == 0 { // classify every 2 s
-                let pattern = self.detector.classify(samples: self.motionManager.recentSamples(100))
-                DispatchQueue.main.async { self.detectedPattern = pattern }
+                let estimate = self.detector.estimate(samples: self.motionManager.recentSamples(100))
+                DispatchQueue.main.async {
+                    self.detectedPattern = estimate.pattern
+                    self.detectedEstimate = estimate
+                }
             }
         }
     }
