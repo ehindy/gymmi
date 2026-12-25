@@ -1,18 +1,15 @@
 import SwiftUI
 
-/// Vertical scrolling monthly calendar matching the reference screenshot (`photo-8.png`).
-/// White circle = Strength workout, Electric Lime circle = Cardio/other activity.
-/// Tapping any workout day opens `WorkoutDetailView`.
 struct WorkoutCalendarView: View {
-    @EnvironmentObject private var store: WorkoutStore
-    @State private var selectedWorkout: WorkoutSession?
+    @EnvironmentObject private var workoutStore: WorkoutStore
+    @State private var selectedWorkout: Workout?
 
     private let weekdayLabels = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 7)
 
     private var months: [Date] {
         let cal = Calendar.current
-        let currentStart = cal.date(from: cal.dateComponents([.year, .month], from: .now)) ?? .now
+        let currentStart = cal.date(from: cal.dateComponents([.year, .month], from: Date())) ?? Date()
         return (-5...0).compactMap { cal.date(byAdding: .month, value: $0, to: currentStart) }.reversed()
     }
 
@@ -26,7 +23,7 @@ struct WorkoutCalendarView: View {
             .padding()
         }
         .background(GymmiTheme.background)
-        .navigationTitle(store.preferHebrew ? "לוח שנה" : "Calendar")
+        .navigationTitle(workoutStore.preferHebrew ? "לוח שנה" : "Calendar")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $selectedWorkout) { workout in
             WorkoutDetailView(workout: workout)
@@ -35,14 +32,14 @@ struct WorkoutCalendarView: View {
 
     private func monthSection(for monthDate: Date) -> some View {
         let cal = Calendar.current
-        let titleFormatter = DateFormatter()
-        titleFormatter.dateFormat = "MMMM yyyy"
+        let df = DateFormatter()
+        df.dateFormat = "MMMM yyyy"
         let range = cal.range(of: .day, in: .month, for: monthDate) ?? 1..<31
-        let firstWeekday = cal.component(.weekday, from: monthDate) // 1 = Sunday
+        let firstWeekday = cal.component(.weekday, from: monthDate)
         let leadingBlanks = max(0, firstWeekday - 1)
 
         return VStack(alignment: .leading, spacing: 14) {
-            Text(titleFormatter.string(from: monthDate))
+            Text(df.string(from: monthDate))
                 .font(.title3.bold())
                 .foregroundStyle(GymmiTheme.textPrimary)
 
@@ -59,21 +56,16 @@ struct WorkoutCalendarView: View {
                 ForEach(0..<leadingBlanks, id: \.self) { _ in
                     Color.clear.frame(height: 44)
                 }
-
                 ForEach(Array(range), id: \.self) { day in
                     if let date = cal.date(byAdding: .day, value: day - 1, to: monthDate) {
-                        let dayWorkouts = store.workouts(on: date)
-                        let isToday = cal.isDateInToday(date)
-
+                        let dayWorkouts = workoutStore.workouts(on: date)
                         Button {
-                            if let first = dayWorkouts.first {
-                                selectedWorkout = first
-                            }
+                            if let first = dayWorkouts.first { selectedWorkout = first }
                         } label: {
                             CalendarDayBadge(
                                 dayNumber: day,
                                 workouts: dayWorkouts,
-                                isToday: isToday,
+                                isToday: cal.isDateInToday(date),
                                 size: 42
                             )
                         }

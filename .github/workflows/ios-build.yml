@@ -1,0 +1,49 @@
+name: Build Gymmi (iOS + watchOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "feat/**"
+    paths:
+      - "Gymmi/**"
+      - ".github/workflows/ios-build.yml"
+
+jobs:
+  build-simulator:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout Gymmi (skip large exercise-assets folder)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            Gymmi
+            .github
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Build Gymmi (iOS Simulator, unsigned)
+        working-directory: Gymmi
+        run: |
+          xcodebuild \
+            -project Gymmi.xcodeproj \
+            -scheme Gymmi \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Build GymmiWatch (watchOS Simulator, unsigned)
+        working-directory: Gymmi
+        run: |
+          xcodebuild \
+            -project Gymmi.xcodeproj \
+            -scheme GymmiWatch \
+            -configuration Debug \
+            -sdk watchsimulator \
+            -destination 'generic/platform=watchOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO \
+            build

@@ -1,76 +1,41 @@
-# Gymmi — iPhone & Apple Watch Strength Tracker
+# Gymmi — iPhone, iPhone Duo & Apple Watch Strength Tracker
 
-אפליקציית כושר נייטיב (SwiftUI) לאייפון (`iOS 17+`) ול-Apple Watch (`watchOS 10+`), שנבנתה מאפס כתחליף פתוח, פרטי וללא תלות בשרתים או מנויים — עם חוויית אימון מהירה, מנוע ספירת חזרות מתנועת השעון, התאוששות שרירים ותמיכה מלאה בעברית (RTL) ובאנגלית.
+אפליקציית כושר נייטיב (SwiftUI) מאוחדת לאייפון (`iOS 17+`, כולל התאמה מלאה ל-**iPhone Duo** סגור ופתוח) ול-Apple Watch (`watchOS 10+`), עם תמיכה מלאה בעברית (RTL) ובאנגלית (LTR).
 
-## מה כלול בפרויקט
-
-- **iPhone App (`Sources/iOS`)**
-  - **אימון (`Workout`):** התחלה מהירה, תבניות Push / Pull / Legs, סטופר, מעקב TVL (Total Volume Lifted), טיימר מנוחה מעגלי ורישום סטים מהיר.
-  - **היסטוריה (`History`):** תצוגת אימונים מקובצים לפי תרגיל, נפח כולל ודופק ממוצע.
-  - **התאוששות (`Recovery`):** אחוז התאוששות וסטים שבועיים לכל קבוצת שרירים.
-  - **פרופיל (`You`):** מעבר עברית/אנגלית (RTL/LTR), `kg`/`lb`, זמן מנוחה ברירת מחדל, חיבור ל-Apple Health ו**ייבוא היסטוריה מ-Motra (CSV)**.
-- **Apple Watch App (`Sources/Watch`)**
-  - הפעלת `HKWorkoutSession` + `HKLiveWorkoutBuilder` (דופק חי, קלוריות וריצה ברקע).
-  - ספירת חזרות חיה מתנועת השעון (`RepCounterEngine`) עם רטט (Haptic) בכל חזרה ודיוק עם ה-Digital Crown.
-  - טיימר מנוחה מובנה וסנכרון אוטומטי ל-iPhone דרך `WatchConnectivity`.
-- **מנוע תנועה (`Sources/Shared/Detection/RepCounterEngine.swift`)**
-  - סינון אותות וזיהוי פיקים עם היסטרזיס (עובד ללא מודלים קנייניים).
-  - **הקלטת דאטה מתויג ל-CSV:** כך שתוכל לאמן בהמשך מודלי **Create ML / CoreML** אישיים (`ExerciseDetectionModel`, `RepCountModel`) שמותאמים בדיוק לתנועה שלך.
-- **ייבוא מ-Motra (`Sources/Shared/Services/MotraCSVImporter.swift`)**
-  - בתוך אפליקציית Motra: `You → Settings → Export Workout data`.
-  - ייבוא ישיר דרך לשונית **פרופיל → ייבא היסטוריית אימונים (CSV)** ב-Gymmi.
-
-## איך פותחים ומריצים על iPhone ו-Apple Watch (ב-Mac)
-
-```bash
-# 1. התקנת XcodeGen (חד פעמי)
-brew install xcodegen
-
-# 2. יצירת פרויקט Xcode מתוך project.yml
-xcodegen generate
-
-# 3. פתיחה ב-Xcode
-open Gymmi.xcodeproj
-```
-
-בתוך Xcode:
-1. תחת **Signing & Capabilities** עבור שני ה-Targets (`Gymmi` ו-`GymmiWatch`), בחר את ה-**Team** (חשבון ה-Apple ID / Developer שלך).
-2. חבר את האייפון והשעון ולחץ **Run (⌘R)**.
-
-> **הערה:** הפרויקט אינו תלוי באף חבילת צד-שלישי (אין צורך ב-Firebase / RevenueCat / CocoaPods) ועובד אופליין מהשנייה הראשונה.
-
-## מבנה התיקיות
+## מבנה המאגר (גרסה אחת מאוחדת)
 
 ```text
-├── project.yml
-└── Sources
-    ├── Shared
-    │   ├── Design/GymmiTheme.swift
-    │   ├── Detection/RepCounterEngine.swift
-    │   ├── Models/
-    │   │   ├── ExerciseCatalog.swift
-    │   │   └── WorkoutModels.swift
-    │   └── Services/
-    │       ├── HealthKitManager.swift
-    │       ├── MotraCSVImporter.swift
-    │       ├── MuscleRecoveryEngine.swift
-    │       ├── WorkoutStore.swift
-    │       └── WorkoutSyncService.swift
-    ├── iOS
-    │   ├── Gymmi.entitlements
-    │   ├── GymmiApp.swift
-    │   └── Views/
-    │       ├── ActiveWorkoutView.swift
-    │       ├── MainTabView.swift
-    │       └── SecondaryTabs.swift
-    └── Watch
-        ├── GymmiWatch.entitlements
-        ├── GymmiWatchApp.swift
-        ├── WatchViews.swift
-        └── WatchWorkoutSessionManager.swift
+├── Gymmi/                        # פרויקט Xcode הרשמי והיחיד
+│   ├── Gymmi.xcodeproj
+│   ├── Gymmi/                    # אפליקציית iPhone (UI, Models, Services, Resources)
+│   ├── GymmiWatch/               # אפליקציית Apple Watch (HKWorkoutSession + CoreMotion + CoreML hooks)
+│   └── Shared/                   # מודלים משותפים ל-WatchConnectivity
+├── .github/workflows/
+│   └── ios-build.yml             # בניית CI ב-macOS (ללא הורדת exercise-assets)
+└── exercise-assets/              # ספריית הווידאו (נמשכת אוטומטית מהשרת/GitHub דרך Config.swift)
 ```
 
-## שלבים הבאים מומלצים
-- שלח לי **צילומי מסך** של המסכים האהובים עליך מתוך Motra כדי שנדייק עוד יותר את ה-UI, הצבעים והזרימה.
-- הוספת עורך תבניות (Template Builder), יצירת תרגילים מותאמים אישית, גרפי התקדמות (`Swift Charts`), ו-Live Activity למסך הנעילה (`WorkoutWidgetExtension`).
-- אימון מודל `Create ML` אישי מתוך קבצי ה-CSV ש-`RepCounterEngine` שומר.
+## מה כלול באפליקציה
+
+- **3 לשוניות נקיות (`ContentView.swift`)** — ללא `Feed`, עם `.tabViewStyle(.sidebarAdaptable)` ומעבר עברית/אנגלית (RTL/LTR):
+  - **`Workout`:** מד התאוששות שרירים מעגלי (`MuscleRecoveryGauge`) בקרוסלה עם גוון רקע דינמי, כפתורי **`Empty Workout`** ו-**`Generate`**, טיזר **`My Week`**, וקרוסלת **`My Templates`**.
+  - **`Trends`:** גרף התקדמות ברונזה עם קו ממוצע (`Avg.`) ו-4 מצבים (`Time` / `Volume` / `Sets` / `Calories`), כפתור **`Exercise Library`**, גריד `Stats` 2×2 + `Volume Lifted`, תרשים `Radar` לקבוצות שרירים, ורשימת תרגילים.
+  - **`Account` + `Settings`:** כרטיס פרופיל, סטטוס חיבור חי ל-Apple Watch, קישורים מהירים ל-`Workouts` / `Calendar` / `Templates` / `Exercises`, הגדרות יחידות (`kg`/`lb`, `Km`/`Mi`), יום תחילת שבוע, יעד דקות שבועי, מתג צלילי מנוחה, כתובת **`Video server`**, סנכרון `Apple Health`, וייצוא/ייבוא CSV.
+- **לוח שנה חודשי (`WorkoutCalendarView.swift`):** תצוגת `SUN`–`SAT` (עיגול לבן לאימון כוח, ליים לקרדיו). לחיצה על יום עם אימון פותחת את **`WorkoutDetailView`**.
+- **פרטי אימון ואימון פעיל (`WorkoutView.swift`):** סרגל סיכום, טיימר מנוחה מעגלי עם `RestCuePlayer`, לוג סטים, `Add Caption`, דיאגרמת שרירים, גרף דופק, אזורי דופק 1–5, `Source Template`, ו-`Volume Progression`.
+- **התאמה מלאה ל-iPhone Duo (`GymmiTheme.swift`):** `GymmiDuoSplit` (משתמש ב-`ArrangementView` ב-`iOS 27.1+` עם fallback לפי `horizontalSizeClass`), כל האוריינטציות פתוחות, ו-`UIRequiresFullScreen: false`.
+- **קיצורי Siri (`GymmiAppIntents.swift`):** Start Workout, Log Next Set, End Workout.
+
+## פתיחה מהירה ב-Xcode (ללא הורדת `exercise-assets/`)
+
+```bash
+git clone --filter=blob:none --no-checkout https://github.com/ehindy/gymmi.git
+cd gymmi
+git sparse-checkout set Gymmi .github
+git checkout main
+open Gymmi/Gymmi.xcodeproj
+```
+
+ב-Xcode בחר את ה-**Team** שלך תחת **Signing & Capabilities** עבור `Gymmi` ו-`GymmiWatch`, ולחץ **Run (⌘R)** — או **Product → Archive** להעלאה ל-TestFlight.
+
+> **הערה:** האפליקציה טוענת סרטוני תרגילים דרך `Config.swift` + `VideoURLBuilder.swift` + `video-links.json` (ניתן לשנות את כתובת השרת מתוך מסך ההגדרות באפליקציה), כך שאין צורך להוריד את תיקיית `exercise-assets/` למחשב.

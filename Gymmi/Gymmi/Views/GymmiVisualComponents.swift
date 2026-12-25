@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Open 260° circular recovery gauge matching the Workout home screen screenshots.
 struct MuscleRecoveryGauge: View {
     let status: MuscleRecoveryStatus
     let preferHebrew: Bool
@@ -8,18 +7,14 @@ struct MuscleRecoveryGauge: View {
     private let startAngle: Angle = .degrees(140)
     private let sweepFraction: Double = 260.0 / 360.0
 
-    private var tint: Color {
-        GymmiTheme.recoveryColor(status.recoveryFraction)
-    }
+    private var tint: Color { GymmiTheme.recoveryColor(status.recoveryFraction) }
 
     private var statusText: String {
         if status.recoveryFraction >= 0.99 {
             return preferHebrew ? "התאושש מלא" : "Recovered"
         }
         let days = status.daysToRecover
-        if preferHebrew {
-            return days == 1 ? "יום להתאוששות" : "\(days) ימים להתאוששות"
-        }
+        if preferHebrew { return days == 1 ? "יום להתאוששות" : "\(days) ימים להתאוששות" }
         return days == 1 ? "1 day to recovery" : "\(days) days to recovery"
     }
 
@@ -27,55 +22,38 @@ struct MuscleRecoveryGauge: View {
         guard let last = status.lastTrainedAt else {
             return preferHebrew ? "קבוצת שריר רעננה" : "Fresh Muscle Group"
         }
-        let days = max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: last), to: Calendar.current.startOfDay(for: .now)).day ?? 0)
-        if days == 0 {
-            return preferHebrew ? "אומן היום" : "Last hit today"
-        }
-        if preferHebrew {
-            return days == 1 ? "אומן אתמול" : "אומן לפני \(days) ימים"
-        }
+        let days = max(0, Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: last), to: Calendar.current.startOfDay(for: Date())).day ?? 0)
+        if days == 0 { return preferHebrew ? "אומן היום" : "Last hit today" }
+        if preferHebrew { return days == 1 ? "אומן אתמול" : "אומן לפני \(days) ימים" }
         return days == 1 ? "Last hit 1 day ago" : "Last hit \(days) days ago"
     }
 
     var body: some View {
         ZStack {
-            // Track
             Circle()
                 .trim(from: 0, to: sweepFraction)
-                .stroke(
-                    Color.white.opacity(0.10),
-                    style: StrokeStyle(lineWidth: 22, lineCap: .round)
-                )
+                .stroke(Color.white.opacity(0.10), style: StrokeStyle(lineWidth: 22, lineCap: .round))
                 .rotationEffect(startAngle)
 
-            // Active Arc
             Circle()
                 .trim(from: 0, to: sweepFraction * max(0.04, status.recoveryFraction))
                 .stroke(
-                    LinearGradient(
-                        colors: [tint.opacity(0.85), tint],
-                        startPoint: .bottomLeading,
-                        endPoint: .topTrailing
-                    ),
+                    LinearGradient(colors: [tint.opacity(0.85), tint], startPoint: .bottomLeading, endPoint: .topTrailing),
                     style: StrokeStyle(lineWidth: 22, lineCap: .round)
                 )
                 .rotationEffect(startAngle)
                 .animation(.easeOut(duration: 0.4), value: status.recoveryFraction)
 
-            // Center Readout
             VStack(spacing: 4) {
                 Text(preferHebrew ? status.muscle.hebrewName : status.muscle.displayName)
                     .font(.title3.weight(.semibold))
                     .foregroundStyle(GymmiTheme.textPrimary)
-
                 Text("\(status.percentage)%")
                     .font(.system(size: 54, weight: .bold, design: .rounded).monospacedDigit())
                     .foregroundStyle(GymmiTheme.textPrimary)
-
                 Text(statusText)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(tint)
-
                 Text(lastHitText)
                     .font(.subheadline)
                     .foregroundStyle(GymmiTheme.textSecondary)
@@ -87,38 +65,29 @@ struct MuscleRecoveryGauge: View {
     }
 }
 
-/// Circular day indicator used in both `My Week` teaser and full monthly `WorkoutCalendarView`.
 struct CalendarDayBadge: View {
     let dayNumber: Int
-    let workouts: [WorkoutSession]
+    let workouts: [Workout]
     let isToday: Bool
     var size: CGFloat = 42
 
-    private var hasStrength: Bool {
-        workouts.contains { $0.kind == .strength }
-    }
-
-    private var hasCardio: Bool {
-        workouts.contains { $0.kind == .cardio }
-    }
+    private var hasStrength: Bool { workouts.contains { $0.kind == .strength } }
+    private var hasCardio: Bool { workouts.contains { $0.kind == .cardio } }
 
     var body: some View {
         ZStack {
             if hasStrength {
-                Circle()
-                    .fill(Color.white)
+                Circle().fill(Color.white)
                 Image(systemName: "figure.strengthtraining.traditional")
                     .font(.system(size: size * 0.44, weight: .bold))
                     .foregroundStyle(Color.black)
             } else if hasCardio {
-                Circle()
-                    .fill(GymmiTheme.accent)
+                Circle().fill(GymmiTheme.accent)
                 Image(systemName: "figure.hiking")
                     .font(.system(size: size * 0.44, weight: .bold))
                     .foregroundStyle(Color.black)
             } else {
-                Circle()
-                    .fill(isToday ? Color.white.opacity(0.14) : Color.white.opacity(0.05))
+                Circle().fill(isToday ? Color.white.opacity(0.14) : Color.white.opacity(0.05))
                 Text("\(dayNumber)")
                     .font(.system(size: size * 0.36, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(isToday ? Color.white : GymmiTheme.textSecondary)
@@ -128,13 +97,12 @@ struct CalendarDayBadge: View {
     }
 }
 
-/// Stylized front & back muscle diagram drawn natively in SwiftUI (zero external image assets).
 struct MuscleSilhouetteCard: View {
-    let trainedMuscles: [MuscleGroup]
+    let trainedMuscles: [GymmiMuscleGroup]
     let preferHebrew: Bool
 
-    private func isHighlighted(_ group: MuscleGroup) -> Bool {
-        trainedMuscles.contains(group)
+    private func muscleColor(_ group: GymmiMuscleGroup) -> Color {
+        trainedMuscles.contains(group) ? Color.white.opacity(0.82) : Color.white.opacity(0.12)
     }
 
     var body: some View {
@@ -143,7 +111,6 @@ struct MuscleSilhouetteCard: View {
                 Text(preferHebrew ? "שרירים עיקריים" : "Primary")
                     .font(.subheadline.bold())
                     .foregroundStyle(GymmiTheme.textPrimary)
-
                 ForEach(trainedMuscles.isEmpty ? [.core, .quads] : trainedMuscles, id: \.self) { muscle in
                     Text(preferHebrew ? muscle.hebrewName : muscle.displayName)
                         .font(.caption.weight(.semibold))
@@ -159,70 +126,55 @@ struct MuscleSilhouetteCard: View {
             Spacer(minLength: 4)
 
             HStack(spacing: 18) {
-                frontFigure
-                backFigure
+                VStack(spacing: 4) {
+                    Circle().fill(Color.white.opacity(0.14)).frame(width: 24, height: 26)
+                    HStack(spacing: 3) {
+                        Capsule().fill(muscleColor(.shoulders)).frame(width: 11, height: 22)
+                        VStack(spacing: 3) {
+                            RoundedRectangle(cornerRadius: 6).fill(muscleColor(.chest)).frame(width: 40, height: 22)
+                            RoundedRectangle(cornerRadius: 5).fill(muscleColor(.core)).frame(width: 30, height: 32)
+                        }
+                        Capsule().fill(muscleColor(.shoulders)).frame(width: 11, height: 22)
+                    }
+                    HStack(spacing: 5) {
+                        Capsule().fill(muscleColor(.quads)).frame(width: 16, height: 48)
+                        Capsule().fill(muscleColor(.quads)).frame(width: 16, height: 48)
+                    }
+                    HStack(spacing: 6) {
+                        Capsule().fill(muscleColor(.tibialis)).frame(width: 12, height: 38)
+                        Capsule().fill(muscleColor(.tibialis)).frame(width: 12, height: 38)
+                    }
+                }
+                VStack(spacing: 4) {
+                    Circle().fill(Color.white.opacity(0.14)).frame(width: 24, height: 26)
+                    HStack(spacing: 3) {
+                        Capsule().fill(muscleColor(.triceps)).frame(width: 11, height: 24)
+                        VStack(spacing: 3) {
+                            RoundedRectangle(cornerRadius: 8).fill(muscleColor(.back)).frame(width: 40, height: 36)
+                            RoundedRectangle(cornerRadius: 6).fill(muscleColor(.glutes)).frame(width: 38, height: 20)
+                        }
+                        Capsule().fill(muscleColor(.triceps)).frame(width: 11, height: 24)
+                    }
+                    HStack(spacing: 5) {
+                        Capsule().fill(muscleColor(.hamstrings)).frame(width: 16, height: 48)
+                        Capsule().fill(muscleColor(.hamstrings)).frame(width: 16, height: 48)
+                    }
+                    HStack(spacing: 6) {
+                        Capsule().fill(muscleColor(.calves)).frame(width: 12, height: 38)
+                        Capsule().fill(muscleColor(.calves)).frame(width: 12, height: 38)
+                    }
+                }
             }
             .frame(maxWidth: .infinity)
         }
         .gymmiCard()
     }
-
-    private func muscleColor(_ group: MuscleGroup) -> Color {
-        isHighlighted(group) ? Color.white.opacity(0.82) : Color.white.opacity(0.12)
-    }
-
-    private var frontFigure: some View {
-        VStack(spacing: 4) {
-            Circle().fill(Color.white.opacity(0.14)).frame(width: 24, height: 26)
-            HStack(spacing: 3) {
-                Capsule().fill(muscleColor(.shoulders)).frame(width: 11, height: 22)
-                VStack(spacing: 3) {
-                    RoundedRectangle(cornerRadius: 6).fill(muscleColor(.chest)).frame(width: 40, height: 22)
-                    RoundedRectangle(cornerRadius: 5).fill(muscleColor(.core)).frame(width: 30, height: 32)
-                }
-                Capsule().fill(muscleColor(.shoulders)).frame(width: 11, height: 22)
-            }
-            HStack(spacing: 5) {
-                Capsule().fill(muscleColor(.quads)).frame(width: 16, height: 48)
-                Capsule().fill(muscleColor(.quads)).frame(width: 16, height: 48)
-            }
-            HStack(spacing: 6) {
-                Capsule().fill(muscleColor(.tibialis)).frame(width: 12, height: 38)
-                Capsule().fill(muscleColor(.tibialis)).frame(width: 12, height: 38)
-            }
-        }
-    }
-
-    private var backFigure: some View {
-        VStack(spacing: 4) {
-            Circle().fill(Color.white.opacity(0.14)).frame(width: 24, height: 26)
-            HStack(spacing: 3) {
-                Capsule().fill(muscleColor(.triceps)).frame(width: 11, height: 24)
-                VStack(spacing: 3) {
-                    RoundedRectangle(cornerRadius: 8).fill(muscleColor(.back)).frame(width: 40, height: 36)
-                    RoundedRectangle(cornerRadius: 6).fill(muscleColor(.glutes)).frame(width: 38, height: 20)
-                }
-                Capsule().fill(muscleColor(.triceps)).frame(width: 11, height: 24)
-            }
-            HStack(spacing: 5) {
-                Capsule().fill(muscleColor(.hamstrings)).frame(width: 16, height: 48)
-                Capsule().fill(muscleColor(.hamstrings)).frame(width: 16, height: 48)
-            }
-            HStack(spacing: 6) {
-                Capsule().fill(muscleColor(.calves)).frame(width: 12, height: 38)
-                Capsule().fill(muscleColor(.calves)).frame(width: 12, height: 38)
-            }
-        }
-    }
 }
 
-/// Radar chart for the Stats tab Muscle Groups breakdown.
 struct MuscleRadarChart: View {
     let entries: [(label: String, value: Double)]
 
-    private var maxValue: Double {
-        max(1, entries.map(\.value).max() ?? 1)
-    }
+    private var maxValue: Double { max(1, entries.map(\.value).max() ?? 1) }
 
     var body: some View {
         GeometryReader { geo in
@@ -232,24 +184,18 @@ struct MuscleRadarChart: View {
             let count = max(3, entries.count)
 
             ZStack {
-                // Concentric grid rings
                 ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { ring in
                     Circle()
                         .stroke(Color.white.opacity(0.09), lineWidth: 1)
                         .frame(width: radius * 2 * ring, height: radius * 2 * ring)
                 }
 
-                // Polygon data area
                 Path { path in
                     for (idx, item) in entries.enumerated() {
                         let angle = (Double(idx) / Double(count)) * 2 * .pi - (.pi / 2)
                         let r = max(0.08, item.value / maxValue) * radius
                         let pt = CGPoint(x: center.x + cos(angle) * r, y: center.y + sin(angle) * r)
-                        if idx == 0 {
-                            path.move(to: pt)
-                        } else {
-                            path.addLine(to: pt)
-                        }
+                        if idx == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
                     }
                     path.closeSubpath()
                 }
@@ -260,31 +206,20 @@ struct MuscleRadarChart: View {
                         let angle = (Double(idx) / Double(count)) * 2 * .pi - (.pi / 2)
                         let r = max(0.08, item.value / maxValue) * radius
                         let pt = CGPoint(x: center.x + cos(angle) * r, y: center.y + sin(angle) * r)
-                        if idx == 0 {
-                            path.move(to: pt)
-                        } else {
-                            path.addLine(to: pt)
-                        }
+                        if idx == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
                     }
                     path.closeSubpath()
                 }
                 .stroke(GymmiTheme.bronze, lineWidth: 2)
 
-                // Labels
                 ForEach(Array(entries.enumerated()), id: \.offset) { idx, item in
                     let angle = (Double(idx) / Double(count)) * 2 * .pi - (.pi / 2)
                     let labelR = radius + 34
-                    let x = center.x + cos(angle) * labelR
-                    let y = center.y + sin(angle) * labelR
                     VStack(spacing: 1) {
-                        Text(item.label)
-                            .font(.caption.bold())
-                            .foregroundStyle(GymmiTheme.textPrimary)
-                        Text("\(Int(item.value))")
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(GymmiTheme.bronze)
+                        Text(item.label).font(.caption.bold()).foregroundStyle(GymmiTheme.textPrimary)
+                        Text("\(Int(item.value))").font(.caption2.monospacedDigit()).foregroundStyle(GymmiTheme.bronze)
                     }
-                    .position(x: x, y: y)
+                    .position(x: center.x + cos(angle) * labelR, y: center.y + sin(angle) * labelR)
                 }
             }
         }

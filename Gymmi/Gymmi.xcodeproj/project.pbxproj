@@ -19,7 +19,6 @@
 		000000000000000000000014 /* WorkoutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000013 /* WorkoutView.swift */; };
 		000000000000000000000016 /* ExerciseListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000015 /* ExerciseListView.swift */; };
 		000000000000000000000018 /* ExerciseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000017 /* ExerciseDetailView.swift */; };
-		00000000000000000000001C /* FeedView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001B /* FeedView.swift */; };
 		00000000000000000000001E /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000001D /* ProfileView.swift */; };
 		000000000000000000000022 /* exercises.json in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000021 /* exercises.json */; };
 		000000000000000000000024 /* video-links.json in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000023 /* video-links.json */; };
@@ -36,6 +35,12 @@
 		000000000000000000000057 /* PhoneConnectivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000049 /* PhoneConnectivityManager.swift */; };
 		000000000000000000000058 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004A /* Assets.xcassets */; };
 		000000000000000000000059 /* GymmiWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 00000000000000000000004D /* GymmiWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		000000000000000000000102 /* GymmiTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000101 /* GymmiTheme.swift */; };
+		000000000000000000000104 /* GymmiVisualComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000103 /* GymmiVisualComponents.swift */; };
+		000000000000000000000106 /* WorkoutCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000105 /* WorkoutCalendarView.swift */; };
+		000000000000000000000108 /* TrendsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000107 /* TrendsView.swift */; };
+		00000000000000000000010A /* GymmiAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000109 /* GymmiAppIntents.swift */; };
+		00000000000000000000010C /* RestCuePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000010B /* RestCuePlayer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -83,7 +88,6 @@
 		000000000000000000000013 /* WorkoutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutView.swift; sourceTree = "<group>"; };
 		000000000000000000000015 /* ExerciseListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseListView.swift; sourceTree = "<group>"; };
 		000000000000000000000017 /* ExerciseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExerciseDetailView.swift; sourceTree = "<group>"; };
-		00000000000000000000001B /* FeedView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedView.swift; sourceTree = "<group>"; };
 		00000000000000000000001D /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
 		000000000000000000000021 /* exercises.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = exercises.json; sourceTree = "<group>"; };
 		000000000000000000000023 /* video-links.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = video-links.json; sourceTree = "<group>"; };
@@ -105,6 +109,12 @@
 		00000000000000000000004B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		00000000000000000000004C /* GymmiWatch.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GymmiWatch.entitlements; sourceTree = "<group>"; };
 		00000000000000000000004D /* GymmiWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GymmiWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		000000000000000000000101 /* GymmiTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymmiTheme.swift; sourceTree = "<group>"; };
+		000000000000000000000103 /* GymmiVisualComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymmiVisualComponents.swift; sourceTree = "<group>"; };
+		000000000000000000000105 /* WorkoutCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutCalendarView.swift; sourceTree = "<group>"; };
+		000000000000000000000107 /* TrendsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrendsView.swift; sourceTree = "<group>"; };
+		000000000000000000000109 /* GymmiAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymmiAppIntents.swift; sourceTree = "<group>"; };
+		00000000000000000000010B /* RestCuePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestCuePlayer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -169,6 +179,8 @@
 				00000000000000000000000F /* WorkoutStore.swift */,
 				000000000000000000000011 /* HealthKitManager.swift */,
 				000000000000000000000049 /* PhoneConnectivityManager.swift */,
+				000000000000000000000109 /* GymmiAppIntents.swift */,
+				00000000000000000000010B /* RestCuePlayer.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -179,8 +191,11 @@
 				000000000000000000000013 /* WorkoutView.swift */,
 				000000000000000000000015 /* ExerciseListView.swift */,
 				000000000000000000000017 /* ExerciseDetailView.swift */,
-				00000000000000000000001B /* FeedView.swift */,
 				00000000000000000000001D /* ProfileView.swift */,
+				000000000000000000000101 /* GymmiTheme.swift */,
+				000000000000000000000103 /* GymmiVisualComponents.swift */,
+				000000000000000000000105 /* WorkoutCalendarView.swift */,
+				000000000000000000000107 /* TrendsView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -332,10 +347,15 @@
 				000000000000000000000014 /* WorkoutView.swift in Sources */,
 				000000000000000000000016 /* ExerciseListView.swift in Sources */,
 				000000000000000000000018 /* ExerciseDetailView.swift in Sources */,
-				00000000000000000000001C /* FeedView.swift in Sources */,
 				00000000000000000000001E /* ProfileView.swift in Sources */,
+				000000000000000000000102 /* GymmiTheme.swift in Sources */,
+				000000000000000000000104 /* GymmiVisualComponents.swift in Sources */,
+				000000000000000000000106 /* WorkoutCalendarView.swift in Sources */,
+				000000000000000000000108 /* TrendsView.swift in Sources */,
 				000000000000000000000056 /* SharedModels.swift in Sources */,
 				000000000000000000000057 /* PhoneConnectivityManager.swift in Sources */,
+				00000000000000000000010A /* GymmiAppIntents.swift in Sources */,
+				00000000000000000000010C /* RestCuePlayer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
