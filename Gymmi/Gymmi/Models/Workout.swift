@@ -234,6 +234,7 @@ struct Workout: Codable, Identifiable, Hashable {
         return rests.reduce(0, +) / Double(rests.count)
     }
 
+    @MainActor
     func primaryMuscles(using store: ExerciseStore) -> [GymmiMuscleGroup] {
         var seen: Set<GymmiMuscleGroup> = []
         var result: [GymmiMuscleGroup] = []
