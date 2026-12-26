@@ -65,21 +65,49 @@ struct TrendsView: View {
         return "\(df.string(from: start)) - \(df.string(from: end))"
     }
 
+    /// Bars bucketed by the selected timeframe: daily for 7 days,
+    /// 3-day buckets for 30 days, monthly for all time.
     private var progressBars: [(label: String, value: Double)] {
         let cal = Calendar.current
-        let df = DateFormatter()
-        df.dateFormat = "EEE"
-        return (0..<7).reversed().compactMap { offset in
-            guard let day = cal.date(byAdding: .day, value: -offset, to: Date()) else { return nil }
-            let dayWorkouts = workoutStore.workouts(on: day)
+        let buckets: [(start: Date, end: Date, label: String)]
+        switch timeframe {
+        case .sevenDays:
+            let df = DateFormatter(); df.dateFormat = "EEE"
+            buckets = (0..<7).reversed().compactMap { offset in
+                guard let day = cal.date(byAdding: .day, value: -offset, to: Date()) else { return nil }
+                let start = cal.startOfDay(for: day)
+                guard let end = cal.date(byAdding: .day, value: 1, to: start) else { return nil }
+                return (start, end, df.string(from: day))
+            }
+        case .thirtyDays:
+            let df = DateFormatter(); df.dateFormat = "d MMM"
+            buckets = (0..<10).reversed().compactMap { offset in
+                guard let endDay = cal.date(byAdding: .day, value: -offset * 3, to: Date()),
+                      let start = cal.date(byAdding: .day, value: -2, to: cal.startOfDay(for: endDay)),
+                      let end = cal.date(byAdding: .day, value: 3, to: start) else { return nil }
+                return (start, end, df.string(from: start))
+            }
+        case .allTime:
+            let df = DateFormatter(); df.dateFormat = "MMM"
+            let currentMonth = cal.date(from: cal.dateComponents([.year, .month], from: Date())) ?? Date()
+            buckets = (0..<12).reversed().compactMap { offset in
+                guard let start = cal.date(byAdding: .month, value: -offset, to: currentMonth),
+                      let end = cal.date(byAdding: .month, value: 1, to: start) else { return nil }
+                return (start, end, df.string(from: start))
+            }
+        }
+        return buckets.map { bucket in
+            let inBucket = workoutStore.workouts.filter {
+                $0.date >= bucket.start && $0.date < bucket.end
+            }
             let val: Double
             switch progressTab {
-            case .time: val = dayWorkouts.reduce(0) { $0 + $1.duration / 60.0 }
-            case .volume: val = dayWorkouts.reduce(0) { $0 + $1.totalVolumeKg }
-            case .sets: val = Double(dayWorkouts.reduce(0) { $0 + $1.completedSets })
-            case .calories: val = dayWorkouts.reduce(0) { $0 + ($1.activeCalories ?? 0) }
+            case .time: val = inBucket.reduce(0) { $0 + $1.duration / 60.0 }
+            case .volume: val = inBucket.reduce(0) { $0 + $1.totalVolumeKg }
+            case .sets: val = Double(inBucket.reduce(0) { $0 + $1.completedSets })
+            case .calories: val = inBucket.reduce(0) { $0 + ($1.activeCalories ?? 0) }
             }
-            return (label: df.string(from: day), value: val)
+            return (label: bucket.label, value: val)
         }
     }
 
@@ -88,14 +116,17 @@ struct TrendsView: View {
         var totals: [GymmiMuscleGroup: Double] = [:]
         for w in filteredWorkouts {
             for entry in w.entries {
-                guard let ex = exerciseStore.exercise(slug: entry.exerciseSlug),
-                      let firstRaw = ex.primaryMuscles.first,
-                      let group = GymmiMuscleGroup.map(raw: firstRaw) else { continue }
-                for set in entry.sets where set.completed && !set.isWarmup {
-                    switch metricMode {
-                    case .reps: totals[group, default: 0] += Double(set.reps)
-                    case .sets: totals[group, default: 0] += 1
-                    case .volume: totals[group, default: 0] += set.volumeKg
+                guard let ex = exerciseStore.exercise(slug: entry.exerciseSlug) else { continue }
+                let groups = Set(ex.primaryMuscles.compactMap { GymmiMuscleGroup.map(raw: $0) })
+                guard !groups.isEmpty else { continue }
+                for set in entry.sets where set.completed && set.kind.countsTowardVolume {
+                    for group in groups {
+                        switch metricMode {
+                        case .reps: totals[group, default: 0] += Double(set.reps)
+                        case .sets: totals[group, default: 0] += 1
+                        case .volume:
+                            totals[group, default: 0] += set.volumeKg * (entry.volumeMultiplier ?? 1)
+                        }
                     }
                 }
             }
@@ -105,8 +136,7 @@ struct TrendsView: View {
 
     private var practicedExercises: [Exercise] {
         let slugs = Set(workoutStore.workouts.flatMap { $0.entries.map(\.exerciseSlug) })
-        let matched = exerciseStore.exercises.filter { slugs.contains($0.slug) }
-        return matched.isEmpty ? Array(exerciseStore.exercises.prefix(8)) : matched
+        return exerciseStore.exercises.filter { slugs.contains($0.slug) }
     }
 
     var body: some View {
@@ -166,10 +196,10 @@ struct TrendsView: View {
                             Spacer()
                             HStack {
                                 Rectangle().fill(Color.clear).frame(height: 1)
-                                    .overlay(Rectangle().stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 4])).foregroundStyle(Color.white.opacity(0.28)))
+                                    .overlay(Rectangle().stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 4])).foregroundStyle(GymmiTheme.textPrimary.opacity(0.28)))
                                 Text("Avg.").font(.caption2.bold()).foregroundStyle(GymmiTheme.textSecondary)
                                     .padding(.horizontal, 6).padding(.vertical, 2)
-                                    .background(Color.white.opacity(0.10)).clipShape(RoundedRectangle(cornerRadius: 4))
+                                    .background(GymmiTheme.textPrimary.opacity(0.10)).clipShape(RoundedRectangle(cornerRadius: 4))
                             }
                             .padding(.bottom, max(12, 130 * ratio))
                         }
@@ -178,7 +208,7 @@ struct TrendsView: View {
                         ForEach(Array(bars.enumerated()), id: \.offset) { _, bar in
                             VStack(spacing: 6) {
                                 RoundedRectangle(cornerRadius: 5, style: .continuous)
-                                    .fill(bar.value > 0 ? GymmiTheme.bronze : Color.white.opacity(0.05))
+                                    .fill(bar.value > 0 ? GymmiTheme.bronze : GymmiTheme.textPrimary.opacity(0.05))
                                     .frame(maxWidth: .infinity)
                                     .frame(height: bar.value > 0 ? max(10, 130 * (bar.value / maxVal)) : 4)
                                 Text(bar.label).font(.caption2).foregroundStyle(GymmiTheme.textSecondary)
@@ -196,8 +226,8 @@ struct TrendsView: View {
                         } label: {
                             Text(tab.rawValue).font(.caption.bold())
                                 .frame(maxWidth: .infinity).padding(.vertical, 9)
-                                .background(isSelected ? Color.white : Color.white.opacity(0.08))
-                                .foregroundStyle(isSelected ? Color.black : Color.white)
+                                .background(isSelected ? GymmiTheme.textPrimary : GymmiTheme.textPrimary.opacity(0.08))
+                                .foregroundStyle(isSelected ? GymmiTheme.background : GymmiTheme.textPrimary)
                                 .clipShape(Capsule())
                         }
                         .buttonStyle(.plain)
@@ -285,16 +315,28 @@ struct TrendsView: View {
                     .foregroundStyle(GymmiTheme.textSecondary)
             }
             VStack(spacing: 0) {
+                if practicedExercises.isEmpty {
+                    Text(workoutStore.preferHebrew
+                         ? "עדיין אין תרגילים שבוצעו. רשום אימון כדי לראות סטטיסטיקות."
+                         : "No practiced exercises yet. Log a workout to see stats.")
+                        .font(.subheadline).foregroundStyle(GymmiTheme.textSecondary)
+                        .padding(.vertical, 14)
+                }
                 ForEach(Array(practicedExercises.prefix(8).enumerated()), id: \.element.id) { idx, exercise in
                     NavigationLink {
                         ExerciseDetailView(exercise: exercise)
                     } label: {
-                        HStack {
-                            Text(exercise.name).font(.body.weight(.medium)).foregroundStyle(GymmiTheme.textPrimary)
+                        HStack(spacing: 12) {
+                            ExerciseThumbnailView(slug: exercise.slug, size: 44)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(exercise.name).font(.body.weight(.medium)).foregroundStyle(GymmiTheme.textPrimary)
+                                Text(exerciseStatLine(exercise))
+                                    .font(.caption).foregroundStyle(GymmiTheme.textSecondary)
+                            }
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(GymmiTheme.textTertiary)
                         }
-                        .padding(.vertical, 14)
+                        .padding(.vertical, 10)
                     }
                     if idx < min(practicedExercises.count, 8) - 1 { Divider().overlay(GymmiTheme.border) }
                 }
@@ -306,13 +348,32 @@ struct TrendsView: View {
         }
     }
 
+    private func exerciseStatLine(_ exercise: Exercise) -> String {
+        let r = workoutStore.records(slug: exercise.slug)
+        var parts: [String] = []
+        if r.maxWeightKg > 0 {
+            parts.append((workoutStore.preferHebrew ? "שיא " : "PR ")
+                         + workoutStore.weightUnit.format(r.maxWeightKg))
+        }
+        if r.estimatedOneRepMaxKg > 0 {
+            parts.append("1RM ~" + workoutStore.weightUnit.format(r.estimatedOneRepMaxKg))
+        }
+        if r.maxReps > 0 && r.maxWeightKg == 0 {
+            parts.append("\(r.maxReps) " + (workoutStore.preferHebrew ? "חזרות" : "reps"))
+        }
+        if let last = r.lastPerformedAt {
+            parts.append(last.formatted(date: .abbreviated, time: .omitted))
+        }
+        return parts.joined(separator: " · ")
+    }
+
     private var timeframeMenu: some View {
         Picker("", selection: $timeframe) {
             ForEach(GymmiStatsTimeframe.allCases) { tf in
                 Text(workoutStore.preferHebrew ? tf.hebrewLabel : tf.rawValue).tag(tf)
             }
         }
-        .pickerStyle(.menu).tint(.white)
+        .pickerStyle(.menu).tint(GymmiTheme.textPrimary)
         .padding(.horizontal, 12).padding(.vertical, 6)
         .background(GymmiTheme.surface).clipShape(Capsule())
     }

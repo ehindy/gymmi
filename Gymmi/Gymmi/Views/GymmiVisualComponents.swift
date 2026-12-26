@@ -32,7 +32,7 @@ struct MuscleRecoveryGauge: View {
         ZStack {
             Circle()
                 .trim(from: 0, to: sweepFraction)
-                .stroke(Color.white.opacity(0.10), style: StrokeStyle(lineWidth: 22, lineCap: .round))
+                .stroke(GymmiTheme.textPrimary.opacity(0.10), style: StrokeStyle(lineWidth: 22, lineCap: .round))
                 .rotationEffect(startAngle)
 
             Circle()
@@ -76,21 +76,26 @@ struct CalendarDayBadge: View {
 
     var body: some View {
         ZStack {
+            // Calendar colours from the original WorkoutTab catalog:
+            // internal workout blue, external/cardio purple, missed red.
             if hasStrength {
-                Circle().fill(Color.white)
+                Circle().fill(GymmiTheme.calendarInternal)
                 Image(systemName: "figure.strengthtraining.traditional")
                     .font(.system(size: size * 0.44, weight: .bold))
-                    .foregroundStyle(Color.black)
+                    .foregroundStyle(Color.white)
             } else if hasCardio {
-                Circle().fill(GymmiTheme.accent)
+                Circle().fill(GymmiTheme.calendarExternal)
                 Image(systemName: "figure.hiking")
                     .font(.system(size: size * 0.44, weight: .bold))
-                    .foregroundStyle(Color.black)
+                    .foregroundStyle(Color.white)
             } else {
-                Circle().fill(isToday ? Color.white.opacity(0.14) : Color.white.opacity(0.05))
+                Circle().fill(isToday ? GymmiTheme.textPrimary.opacity(0.14) : GymmiTheme.textPrimary.opacity(0.05))
                 Text("\(dayNumber)")
                     .font(.system(size: size * 0.36, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(isToday ? Color.white : GymmiTheme.textSecondary)
+                    .foregroundStyle(isToday ? GymmiTheme.textPrimary : GymmiTheme.textSecondary)
+            }
+            if isToday {
+                Circle().stroke(GymmiTheme.brandBlue, lineWidth: 2)
             }
         }
         .frame(width: size, height: size)
@@ -102,7 +107,7 @@ struct MuscleSilhouetteCard: View {
     let preferHebrew: Bool
 
     private func muscleColor(_ group: GymmiMuscleGroup) -> Color {
-        trainedMuscles.contains(group) ? Color.white.opacity(0.82) : Color.white.opacity(0.12)
+        trainedMuscles.contains(group) ? GymmiTheme.brandBlue.opacity(0.85) : GymmiTheme.textPrimary.opacity(0.12)
     }
 
     var body: some View {
@@ -117,7 +122,7 @@ struct MuscleSilhouetteCard: View {
                         .foregroundStyle(GymmiTheme.textPrimary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(Color.white.opacity(0.09))
+                        .background(GymmiTheme.textPrimary.opacity(0.09))
                         .clipShape(Capsule())
                 }
             }
@@ -127,7 +132,7 @@ struct MuscleSilhouetteCard: View {
 
             HStack(spacing: 18) {
                 VStack(spacing: 4) {
-                    Circle().fill(Color.white.opacity(0.14)).frame(width: 24, height: 26)
+                    Circle().fill(GymmiTheme.textPrimary.opacity(0.14)).frame(width: 24, height: 26)
                     HStack(spacing: 3) {
                         Capsule().fill(muscleColor(.shoulders)).frame(width: 11, height: 22)
                         VStack(spacing: 3) {
@@ -146,7 +151,7 @@ struct MuscleSilhouetteCard: View {
                     }
                 }
                 VStack(spacing: 4) {
-                    Circle().fill(Color.white.opacity(0.14)).frame(width: 24, height: 26)
+                    Circle().fill(GymmiTheme.textPrimary.opacity(0.14)).frame(width: 24, height: 26)
                     HStack(spacing: 3) {
                         Capsule().fill(muscleColor(.triceps)).frame(width: 11, height: 24)
                         VStack(spacing: 3) {
@@ -186,7 +191,7 @@ struct MuscleRadarChart: View {
             ZStack {
                 ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { ring in
                     Circle()
-                        .stroke(Color.white.opacity(0.09), lineWidth: 1)
+                        .stroke(GymmiTheme.textPrimary.opacity(0.09), lineWidth: 1)
                         .frame(width: radius * 2 * ring, height: radius * 2 * ring)
                 }
 

@@ -148,6 +148,21 @@ struct SettingsSheetView: View {
     @State private var showImporter = false
     @State private var importMessage = ""
 
+    private var reminderTimeBinding: Binding<Date> {
+        Binding(
+            get: {
+                Calendar.current.date(
+                    bySettingHour: workoutStore.reminderHour,
+                    minute: workoutStore.reminderMinute, second: 0,
+                    of: Date()) ?? Date()
+            },
+            set: { newValue in
+                let components = Calendar.current.dateComponents([.hour, .minute], from: newValue)
+                workoutStore.reminderHour = components.hour ?? 18
+                workoutStore.reminderMinute = components.minute ?? 0
+            })
+    }
+
     var body: some View {
         NavigationStack {
             List {
@@ -178,6 +193,26 @@ struct SettingsSheetView: View {
                         Text(workoutStore.preferHebrew ? "ראשון" : "Sunday").tag(true)
                         Text(workoutStore.preferHebrew ? "שני" : "Monday").tag(false)
                     }
+                    Picker(workoutStore.preferHebrew ? "ערכת נושא" : "Theme", selection: $workoutStore.theme) {
+                        Text(workoutStore.preferHebrew ? "מערכת" : "System").tag(AppTheme.system)
+                        Text(workoutStore.preferHebrew ? "בהיר" : "Light").tag(AppTheme.light)
+                        Text(workoutStore.preferHebrew ? "כהה" : "Dark").tag(AppTheme.dark)
+                    }
+                    Toggle(workoutStore.preferHebrew ? "רטט (Haptics)" : "Haptics",
+                           isOn: $workoutStore.hapticsEnabled)
+                }
+
+                Section(workoutStore.preferHebrew ? "התראות" : "Notifications") {
+                    Toggle(workoutStore.preferHebrew ? "תזכורת אימון יומית" : "Daily Workout Reminder",
+                           isOn: $workoutStore.workoutReminderEnabled)
+                    if workoutStore.workoutReminderEnabled {
+                        DatePicker(
+                            workoutStore.preferHebrew ? "שעת תזכורת" : "Reminder Time",
+                            selection: reminderTimeBinding,
+                            displayedComponents: .hourAndMinute)
+                    }
+                    Toggle(workoutStore.preferHebrew ? "אזעקת מנוחה" : "Rest Alarm",
+                           isOn: $workoutStore.restAlarmEnabled)
                 }
 
                 Section(workoutStore.preferHebrew ? "הגדרות אימון" : "Workout Settings") {
@@ -237,8 +272,22 @@ struct SettingsSheetView: View {
                         Label(workoutStore.preferHebrew ? "ייבא אימונים (Motra Excel / CSV)" : "Import Workouts (Motra Excel / CSV)", systemImage: "square.and.arrow.down")
                     }
                     if !importMessage.isEmpty {
-                        Text(importMessage).font(.caption).foregroundStyle(GymmiTheme.accent)
+                        Text(importMessage).font(.caption).foregroundStyle(GymmiTheme.brandBlue)
                     }
+                }
+
+                Section(workoutStore.preferHebrew ? "אודות Gymmi" : "About Gymmi") {
+                    LabeledContent(workoutStore.preferHebrew ? "גרסה" : "Version", value: "1.0")
+                    LabeledContent(workoutStore.preferHebrew ? "תרגילים בספרייה" : "Library exercises",
+                                   value: "\(exerciseStore.exercises.count)")
+                    LabeledContent(workoutStore.preferHebrew ? "מועדפים" : "Favorites",
+                                   value: "\(workoutStore.favoriteSlugs.count)")
+                    LabeledContent(workoutStore.preferHebrew ? "מוחרגים" : "Excluded",
+                                   value: "\(workoutStore.excludedSlugs.count)")
+                    Text(workoutStore.preferHebrew
+                         ? "זיהוי התרגיל בשעון משתמש במודל המקורי (196 מחלקות). מיפוי שמות המחלקות לא שוחזר, לכן השעון מציג מספר מחלקה וביטחון."
+                         : "Watch detection uses the original model (196 classes). The class-name mapping was not recoverable, so the watch shows class number and confidence.")
+                        .font(.caption).foregroundStyle(GymmiTheme.textSecondary)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -315,14 +364,80 @@ struct WorkoutHistoryListView: View {
 
 struct TemplatesListView: View {
     @EnvironmentObject private var workoutStore: WorkoutStore
+    @EnvironmentObject private var exerciseStore: ExerciseStore
+    @EnvironmentObject private var phoneConnectivity: PhoneConnectivityManager
+    @State private var editingTemplate: WorkoutTemplate?
+    @State private var creatingTemplate = false
+    @State private var startedWorkout: Workout?
+
+    private var hebrew: Bool { workoutStore.preferHebrew }
 
     var body: some View {
         List {
+            if workoutStore.templates.isEmpty {
+                Text(hebrew ? "אין תבניות עדיין. צור תבנית חדשה או שמור אימון כתבנית."
+                            : "No templates yet. Create one or save a workout as a template.")
+                    .foregroundStyle(GymmiTheme.textSecondary)
+            }
             ForEach(workoutStore.templates) { template in
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(template.name).font(.headline)
-                    Text("\(template.subtitle) · \(GymmiTheme.formatCompactDuration(TimeInterval(template.estimatedMinutes * 60)))")
-                        .font(.caption).foregroundStyle(GymmiTheme.textSecondary)
+                Button {
+                    let workout = workoutStore.startWorkout(
+                        from: template, exerciseStore: exerciseStore)
+                    sendPlan(workout)
+                    startedWorkout = workout
+                } label: {
+                    HStack(spacing: 12) {
+                        if let firstSlug = template.items.first?.exerciseSlug {
+                            ExerciseThumbnailView(slug: firstSlug, size: 48)
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(template.name).font(.headline)
+                                .foregroundStyle(GymmiTheme.textPrimary)
+                            Text("\(template.subtitle) · \(GymmiTheme.formatCompactDuration(TimeInterval(template.estimatedMinutes * 60))) · \(template.items.count) "
+                                 + (hebrew ? "תרגילים" : "exercises"))
+                                .font(.caption).foregroundStyle(GymmiTheme.textSecondary)
+                        }
+                        Spacer()
+                        Image(systemName: "play.circle.fill")
+                            .foregroundStyle(GymmiTheme.brandBlue)
+                    }
+                }
+                .buttonStyle(.plain)
+                .swipeActions(edge: .trailing) {
+                    Button(role: .destructive) {
+                        workoutStore.deleteTemplate(id: template.id)
+                    } label: {
+                        Label(hebrew ? "מחק" : "Delete", systemImage: "trash")
+                    }
+                    Button {
+                        editingTemplate = template
+                    } label: {
+                        Label(hebrew ? "ערוך" : "Edit", systemImage: "pencil")
+                    }
+                    .tint(GymmiTheme.brandBlue)
+                    Button {
+                        _ = workoutStore.duplicateTemplate(template)
+                    } label: {
+                        Label(hebrew ? "שכפל" : "Duplicate", systemImage: "plus.square.on.square")
+                    }
+                    .tint(GymmiTheme.berry)
+                }
+                .contextMenu {
+                    Button {
+                        editingTemplate = template
+                    } label: {
+                        Label(hebrew ? "ערוך תבנית" : "Edit Template", systemImage: "pencil")
+                    }
+                    Button {
+                        _ = workoutStore.duplicateTemplate(template)
+                    } label: {
+                        Label(hebrew ? "שכפל תבנית" : "Duplicate Template", systemImage: "plus.square.on.square")
+                    }
+                    Button(role: .destructive) {
+                        workoutStore.deleteTemplate(id: template.id)
+                    } label: {
+                        Label(hebrew ? "מחק תבנית" : "Delete Template", systemImage: "trash")
+                    }
                 }
             }
             .onDelete { offsets in
@@ -331,6 +446,145 @@ struct TemplatesListView: View {
         }
         .scrollContentBackground(.hidden)
         .background(GymmiTheme.background)
-        .navigationTitle(workoutStore.preferHebrew ? "תבניות" : "Templates")
+        .navigationTitle(hebrew ? "התבניות שלי" : "My Templates")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { creatingTemplate = true } label: {
+                    Image(systemName: "plus")
+                }
+            }
+        }
+        .sheet(item: $editingTemplate) { template in
+            TemplateEditorView(template: template) { saved in
+                workoutStore.updateTemplate(saved)
+                editingTemplate = nil
+            }
+        }
+        .sheet(isPresented: $creatingTemplate) {
+            TemplateEditorView(
+                template: WorkoutTemplate(
+                    name: hebrew ? "תבנית חדשה" : "New Template",
+                    subtitle: "",
+                    estimatedMinutes: 45,
+                    items: [],
+                    createdAt: Date())
+            ) { saved in
+                workoutStore.addTemplate(saved)
+                creatingTemplate = false
+            }
+        }
+        .sheet(item: $startedWorkout) { workout in
+            NavigationStack {
+                WorkoutDetailView(workout: workout)
+            }
+        }
+    }
+
+    private func sendPlan(_ workout: Workout) {
+        let plan = workout.entries.map { entry in
+            WatchExercise(
+                slug: entry.exerciseSlug,
+                name: entry.exerciseName,
+                primaryMuscle: exerciseStore.exercise(slug: entry.exerciseSlug)?.primaryMuscles.first,
+                targetReps: entry.sets.first?.reps,
+                targetSets: entry.sets.count)
+        }
+        if !plan.isEmpty {
+            phoneConnectivity.sendPlan(plan)
+            if let first = plan.first {
+                phoneConnectivity.sendSelectedExercise(first)
+            }
+        }
+    }
+}
+
+/// Create/edit a template: name, duration, exercises with target
+/// sets/reps, reorder and delete.
+struct TemplateEditorView: View {
+    @EnvironmentObject private var workoutStore: WorkoutStore
+    @Environment(\.dismiss) private var dismiss
+    @State var template: WorkoutTemplate
+    var onSave: (WorkoutTemplate) -> Void
+    @State private var showingPicker = false
+
+    private var hebrew: Bool { workoutStore.preferHebrew }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section(hebrew ? "פרטים" : "Details") {
+                    TextField(hebrew ? "שם התבנית" : "Template name", text: $template.name)
+                    TextField(hebrew ? "תיאור" : "Subtitle", text: $template.subtitle)
+                    Stepper(
+                        (hebrew ? "משך משוער: " : "Estimated: ")
+                        + GymmiTheme.formatCompactDuration(TimeInterval(template.estimatedMinutes * 60)),
+                        value: $template.estimatedMinutes, in: 10...180, step: 5)
+                }
+                Section(hebrew ? "תרגילים" : "Exercises") {
+                    ForEach($template.items) { $item in
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 10) {
+                                ExerciseThumbnailView(slug: item.exerciseSlug, size: 40)
+                                Text(item.exerciseName).font(.body.weight(.medium))
+                            }
+                            Stepper(
+                                (hebrew ? "סטים: " : "Sets: ") + "\(item.targetSets)",
+                                value: $item.targetSets, in: 1...10)
+                            if item.targetSeconds != nil {
+                                Stepper(
+                                    (hebrew ? "שניות: " : "Seconds: ") + "\(item.targetSeconds ?? 45)",
+                                    value: secondsBinding($item), in: 5...600, step: 5)
+                            } else {
+                                Stepper(
+                                    (hebrew ? "חזרות: " : "Reps: ") + "\(item.targetReps)",
+                                    value: $item.targetReps, in: 1...100)
+                            }
+                        }
+                        .padding(.vertical, 4)
+                    }
+                    .onDelete { template.items.remove(atOffsets: $0) }
+                    .onMove { template.items.move(fromOffsets: $0, toOffset: $1) }
+                    Button {
+                        showingPicker = true
+                    } label: {
+                        Label(hebrew ? "הוסף תרגיל" : "Add Exercise", systemImage: "plus")
+                    }
+                }
+            }
+            .navigationTitle(hebrew ? "עריכת תבנית" : "Edit Template")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(hebrew ? "ביטול" : "Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(hebrew ? "שמור" : "Save") { onSave(template) }
+                        .disabled(template.name.trimmingCharacters(in: .whitespaces).isEmpty
+                                  || template.items.isEmpty)
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    EditButton()
+                }
+            }
+            .sheet(isPresented: $showingPicker) {
+                ExerciseListView { exercise in
+                    var item = WorkoutTemplateItem(
+                        exerciseSlug: exercise.slug,
+                        exerciseName: exercise.name,
+                        targetSets: 3,
+                        targetReps: exercise.isRepsPrimary ? 10 : 0)
+                    if exercise.isTimePrimary { item.targetSeconds = 45 }
+                    if exercise.isDistancePrimary { item.targetDistanceMeters = 40 }
+                    template.items.append(item)
+                    showingPicker = false
+                }
+            }
+        }
+    }
+
+    private func secondsBinding(_ item: Binding<WorkoutTemplateItem>) -> Binding<Int> {
+        Binding(
+            get: { item.wrappedValue.targetSeconds ?? 45 },
+            set: { item.wrappedValue.targetSeconds = $0 })
     }
 }
