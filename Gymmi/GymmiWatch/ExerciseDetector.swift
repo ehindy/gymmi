@@ -8,11 +8,13 @@ import CoreML
 //          variantIdx  : Float32 (1, 1)
 //   output exLabelOutput : softmax over ~201 exercise labels
 //          embeddings    : (1, 128)
-// NOTE: original trained weights were not extractable from the IPA, so
-// there is no true ML exercise recognition yet. Until a retrained
-// ExerciseDetectionModel.mlmodelc is bundled, a feature/template heuristic
-// estimates the movement category with a confidence value, and the UI
-// labels it as estimated. The user-selected exercise stays authoritative.
+// The original trained ExerciseDetectionModel.mlmodelc (weights included,
+// unmodified) is embedded from the user's own app file and is the primary
+// detector. Its 201 output classes could not be mapped to exercise names
+// from the extracted data (no label table in the bundle, exercises JSON,
+// strings or model.mil), so the UI shows the top class index + softmax
+// confidence and the user-selected exercise stays authoritative for
+// logging. A feature heuristic remains only as a load-failure fallback.
 
 enum MovementPattern: String {
     case still
@@ -34,16 +36,23 @@ enum MovementPattern: String {
     }
 }
 
-/// Heuristic movement estimate. This is NOT the original trained ML model
-/// (its weights were not extractable) — it is a feature/template estimate
-/// and must be presented to the user as estimated, with its confidence.
+/// Movement estimate. When isModelBased is true it comes from the
+/// original trained ExerciseDetectionModel softmax (topClassIndex /
+/// topClassConfidence); otherwise it is the heuristic fallback and must
+/// be presented as estimated.
 struct MovementEstimate {
     var pattern: MovementPattern
-    /// 0...1, from score margin and rhythm regularity.
+    /// 0...1: model softmax confidence, or heuristic margin score.
     var confidence: Double
     var dominantFrequencyHz: Double
     var dominantAxis: String
     var isModelBased: Bool
+    /// Top softmax class (0..<201) when model-based; name mapping unknown.
+    var topClassIndex: Int? = nil
+    var topClassConfidence: Double? = nil
+    /// Runner-up class, for diagnostics / future label mapping.
+    var secondClassIndex: Int? = nil
+    var secondClassConfidence: Double? = nil
 }
 
 protocol ExerciseDetecting: AnyObject {
@@ -57,9 +66,11 @@ final class ExerciseDetector: ExerciseDetecting {
 
     init() {
         if let url = Bundle.main.url(forResource: "ExerciseDetectionModel", withExtension: "mlmodelc") {
-            model = try? MLModel(contentsOf: url)
+            let config = MLModelConfiguration()
+            config.computeUnits = .cpuAndNeuralEngine
+            model = try? MLModel(contentsOf: url, configuration: config)
         } else {
-            model = nil // TODO(ML): bundle retrained ExerciseDetectionModel.mlmodelc
+            model = nil
         }
     }
 
@@ -68,23 +79,23 @@ final class ExerciseDetector: ExerciseDetecting {
     }
 
     func estimate(samples: [MotionSample]) -> MovementEstimate {
-        if let model, samples.count >= 100 {
-            let pattern = classifyWithModel(model, samples: Array(samples.suffix(100)))
-            if pattern != .unknown {
-                return MovementEstimate(pattern: pattern, confidence: 0.9,
-                                        dominantFrequencyHz: 0, dominantAxis: "-",
-                                        isModelBased: true)
-            }
+        if let model, samples.count >= 100,
+           let result = classifyWithModel(model, samples: Array(samples.suffix(100))) {
+            return result
         }
         return estimateHeuristic(samples: samples)
     }
 
-    private func classifyWithModel(_ model: MLModel, samples: [MotionSample]) -> MovementPattern {
+    /// Real inference: 100-sample (2 s) sliding window -> softmax over
+    /// 201 exercise classes. variantIdx is fed 0 (its exact semantics —
+    /// likely a model/orientation variant 0-9 — were not recoverable).
+    private func classifyWithModel(_ model: MLModel, samples: [MotionSample]) -> MovementEstimate? {
         guard let motionInput = try? MLMultiArray(shape: [1, 100, 12], dataType: .float32),
-              let variantIdx = try? MLMultiArray(shape: [1, 1], dataType: .float32) else { return .unknown }
+              let variantIdx = try? MLMultiArray(shape: [1, 1], dataType: .float32) else { return nil }
+        let ptr = motionInput.dataPointer.bindMemory(to: Float.self, capacity: 100 * 12)
         for (i, s) in samples.enumerated() {
             for (c, value) in s.channels.enumerated() {
-                motionInput[[0, NSNumber(value: i), NSNumber(value: c)]] = NSNumber(value: Float(value))
+                ptr[i * 12 + c] = Float(value)
             }
         }
         variantIdx[[0, 0]] = 0
@@ -94,14 +105,29 @@ final class ExerciseDetector: ExerciseDetecting {
         ])
         guard let provider,
               let output = try? model.prediction(from: provider),
-              output.featureValue(for: "exLabelOutput")?.multiArrayValue != nil
-        else { return .unknown }
-        // TODO(ML): map argmax label index -> exercise slug via label table
-        // shipped with the retrained model.
-        return .unknown
+              let scores = output.featureValue(for: "exLabelOutput")?.multiArrayValue,
+              scores.count > 1 else { return nil }
+        var ranked: [(index: Int, value: Double)] = []
+        ranked.reserveCapacity(scores.count)
+        for i in 0..<scores.count {
+            ranked.append((i, scores[i].doubleValue))
+        }
+        ranked.sort { $0.value > $1.value }
+        let top = ranked[0]
+        let second = ranked[1]
+        return MovementEstimate(
+            pattern: .unknown,
+            confidence: top.value,
+            dominantFrequencyHz: 0,
+            dominantAxis: "-",
+            isModelBased: true,
+            topClassIndex: top.index,
+            topClassConfidence: top.value,
+            secondClassIndex: second.index,
+            secondClassConfidence: second.value)
     }
 
-    // MARK: Feature/template heuristic (estimated, not ML)
+    // MARK: Feature/template heuristic (fallback only, estimated, not ML)
     //
     // Features over the window: per-axis acceleration std (dominant axis),
     // magnitude amplitude, dominant frequency from smoothed-magnitude peaks,

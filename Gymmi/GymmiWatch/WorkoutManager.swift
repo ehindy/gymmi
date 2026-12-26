@@ -19,9 +19,15 @@ final class WorkoutManager: NSObject, ObservableObject {
     @Published private(set) var detectedPattern: MovementPattern = .unknown
     @Published private(set) var detectedEstimate: MovementEstimate?
     @Published var authorizationError: String?
+    /// Which motion engine is live, shown on the watch for verification.
+    var engineStatus: String {
+        repEngine.isModelLoaded && detector.isModelLoaded
+            ? "CoreML engine"
+            : "Signal fallback (model failed to load)"
+    }
 
     let motionManager = MotionManager()
-    private let repEngine: RepCountingEngine = CoreMLRepCounter() // falls back to signal processing
+    private let repEngine = CoreMLRepCounter() // original CoreML engine; signal fallback only if load fails
     private let detector = ExerciseDetector()
 
     private let healthStore = HKHealthStore()
@@ -45,8 +51,15 @@ final class WorkoutManager: NSObject, ObservableObject {
             guard let self else { return }
             self.repEngine.process(sample)
             self.sampleCounter += 1
-            if self.sampleCounter % 100 == 0 { // classify every 2 s
+            if self.sampleCounter % 50 == 0 { // classify every 1 s, 2 s sliding window
                 let estimate = self.detector.estimate(samples: self.motionManager.recentSamples(100))
+                if let topClass = estimate.topClassIndex {
+                    // Feed detected class to the rep model. NOTE: the rep
+                    // model has 196 classes vs the detector's 201 and the
+                    // exact label mapping is unrecovered, so this is the
+                    // best available index, documented in README.
+                    self.repEngine.exerciseLabelIndex = topClass
+                }
                 DispatchQueue.main.async {
                     self.detectedPattern = estimate.pattern
                     self.detectedEstimate = estimate

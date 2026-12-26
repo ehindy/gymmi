@@ -1,0 +1,113 @@
+[
+  {
+    "shortDescription" : "Rep Count model fix for jumpRope exercise",
+    "metadataOutputVersion" : "3.0",
+    "outputSchema" : [
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float32",
+        "formattedType" : "MultiArray (Float32)",
+        "shortDescription" : "Predicts rep stage for each window, Size: (1, 3000, 4)",
+        "shape" : "[]",
+        "name" : "repLabelOutput",
+        "type" : "MultiArray"
+      },
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float32",
+        "formattedType" : "MultiArray (Float32)",
+        "shortDescription" : "Exercise prediction: (1, 196)",
+        "shape" : "[]",
+        "name" : "exLabelOutput",
+        "type" : "MultiArray"
+      },
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float32",
+        "formattedType" : "MultiArray (Float32)",
+        "shortDescription" : "Rep Detection output predicts rep mid point probability, center offset and width and exercise scores too , Size: (1, 150, 135)",
+        "shape" : "[]",
+        "name" : "repDetectionOutput",
+        "type" : "MultiArray"
+      }
+    ],
+    "version" : "v2.21042025",
+    "modelParameters" : [
+
+    ],
+    "author" : "Vivek Verma",
+    "specificationVersion" : 6,
+    "storagePrecision" : "Float32",
+    "mlProgramOperationTypeHistogram" : {
+      "Softmax" : 3,
+      "Concat" : 8,
+      "ResizeNearestNeighbor" : 3,
+      "Silu" : 47,
+      "Linear" : 17,
+      "Transpose" : 37,
+      "Matmul" : 12,
+      "AvgPool" : 2,
+      "ReduceMean" : 10,
+      "Mul" : 9,
+      "Cast" : 1,
+      "Sigmoid" : 8,
+      "Add" : 19,
+      "ExpandDims" : 18,
+      "Squeeze" : 5,
+      "Gather" : 1,
+      "Conv" : 36,
+      "Reshape" : 18
+    },
+    "computePrecision" : "Mixed (Float32, Int32)",
+    "stateSchema" : [
+
+    ],
+    "isUpdatable" : "0",
+    "availability" : {
+      "macOS" : "12.0",
+      "tvOS" : "15.0",
+      "visionOS" : "1.0",
+      "watchOS" : "8.0",
+      "iOS" : "15.0",
+      "macCatalyst" : "15.0"
+    },
+    "modelType" : {
+      "name" : "MLModelType_mlProgram"
+    },
+    "inputSchema" : [
+      {
+        "dataType" : "Float32",
+        "hasShapeFlexibility" : "1",
+        "isOptional" : "0",
+        "shapeFlexibility" : "1...2 × 3000 × 12",
+        "shapeRange" : "[[1, 2], [3000, 3000], [12, 12]]",
+        "formattedType" : "MultiArray (Float32 1 × 3000 × 12)",
+        "type" : "MultiArray",
+        "shape" : "[1, 3000, 12]",
+        "name" : "motionInput",
+        "shortDescription" : "Sensor data input, Size: (1, 3000, 12)"
+      },
+      {
+        "dataType" : "Float32",
+        "hasShapeFlexibility" : "1",
+        "isOptional" : "0",
+        "shapeFlexibility" : "1...2 × 1",
+        "shapeRange" : "[[1, 2], [1, 1]]",
+        "formattedType" : "MultiArray (Float32 1 × 1)",
+        "type" : "MultiArray",
+        "shape" : "[1, 1]",
+        "name" : "exInput",
+        "shortDescription" : "Exercise label input, Size: (1, 1)"
+      }
+    ],
+    "userDefinedMetadata" : {
+      "com.github.apple.coremltools.version" : "8.2",
+      "com.github.apple.coremltools.source" : "tensorflow==2.12.0"
+    },
+    "generatedClassName" : "RepCountModel",
+    "method" : "predict"
+  }
+]

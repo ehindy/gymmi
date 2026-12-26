@@ -1,0 +1,112 @@
+[
+  {
+    "shortDescription" : "This version include the missing dumbbellTricepPress exercise in previous version",
+    "metadataOutputVersion" : "3.0",
+    "outputSchema" : [
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float32",
+        "formattedType" : "MultiArray (Float32)",
+        "shortDescription" : "Predicted exercise softmax: (1, 201)",
+        "shape" : "[]",
+        "name" : "exLabelOutput",
+        "type" : "MultiArray"
+      },
+      {
+        "hasShapeFlexibility" : "0",
+        "isOptional" : "0",
+        "dataType" : "Float32",
+        "formattedType" : "MultiArray (Float32)",
+        "shortDescription" : "Exercise embeddings: (1, 128)",
+        "shape" : "[]",
+        "name" : "embeddings",
+        "type" : "MultiArray"
+      }
+    ],
+    "version" : "v2.18032025",
+    "modelParameters" : [
+
+    ],
+    "author" : "Vivek Verma",
+    "specificationVersion" : 6,
+    "storagePrecision" : "Float32",
+    "mlProgramOperationTypeHistogram" : {
+      "Transpose" : 1,
+      "Fill" : 1,
+      "Squeeze" : 1,
+      "Gather" : 1,
+      "Sigmoid" : 3,
+      "Matmul" : 2,
+      "MakeList" : 2,
+      "Cast" : 1,
+      "Split" : 1,
+      "Concat" : 1,
+      "Add" : 5,
+      "Tanh" : 2,
+      "Less" : 1,
+      "Softmax" : 1,
+      "Shape" : 1,
+      "ListRead" : 1,
+      "ListGather" : 1,
+      "WhileLoop" : 1,
+      "Linear" : 3,
+      "Relu" : 1,
+      "Rsqrt" : 1,
+      "ListScatter" : 1,
+      "ListWrite" : 1,
+      "SliceByIndex" : 2,
+      "Maximum" : 1,
+      "ReduceSum" : 1,
+      "Mul" : 7
+    },
+    "computePrecision" : "Mixed (Float32, Int32)",
+    "stateSchema" : [
+
+    ],
+    "isUpdatable" : "0",
+    "availability" : {
+      "macOS" : "12.0",
+      "tvOS" : "15.0",
+      "visionOS" : "1.0",
+      "watchOS" : "8.0",
+      "iOS" : "15.0",
+      "macCatalyst" : "15.0"
+    },
+    "modelType" : {
+      "name" : "MLModelType_mlProgram"
+    },
+    "inputSchema" : [
+      {
+        "dataType" : "Float32",
+        "hasShapeFlexibility" : "1",
+        "isOptional" : "0",
+        "shapeFlexibility" : "1...2 × 100 × 12",
+        "shapeRange" : "[[1, 2], [100, 100], [12, 12]]",
+        "formattedType" : "MultiArray (Float32 1 × 100 × 12)",
+        "type" : "MultiArray",
+        "shape" : "[1, 100, 12]",
+        "name" : "motionInput",
+        "shortDescription" : "Sensor data 2 second input, Size: (1, 100, 12)"
+      },
+      {
+        "dataType" : "Float32",
+        "hasShapeFlexibility" : "1",
+        "isOptional" : "0",
+        "shapeFlexibility" : "1...2 × 1",
+        "shapeRange" : "[[1, 2], [1, 1]]",
+        "formattedType" : "MultiArray (Float32 1 × 1)",
+        "type" : "MultiArray",
+        "shape" : "[1, 1]",
+        "name" : "variantIdx",
+        "shortDescription" : "Model variant integer between 0-9: (1, 1)"
+      }
+    ],
+    "userDefinedMetadata" : {
+      "com.github.apple.coremltools.version" : "7.2",
+      "com.github.apple.coremltools.source" : "tensorflow==2.14.0"
+    },
+    "generatedClassName" : "ExerciseDetectionModel",
+    "method" : "predict"
+  }
+]

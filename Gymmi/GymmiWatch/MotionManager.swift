@@ -2,8 +2,10 @@ import Foundation
 import CoreMotion
 
 /// One motion sample: 12 channels, matching the original ML model input
-/// layout (motionInput shape 1 x 3000 x 12):
-/// userAcceleration xyz, gravity xyz, rotationRate xyz, attitude roll/pitch/yaw.
+/// layout (motionInput shape 1 x 3000 x 12). Channel order follows the
+/// field order of the original motion struct found in the app binary:
+/// userAcceleration xyz, rotationRate xyz, attitude pitch/roll/yaw,
+/// gravity xyz. (Assumption documented in README; verify on device.)
 struct MotionSample {
     var timestamp: TimeInterval
     var userAcceleration: (x: Double, y: Double, z: Double)
@@ -14,9 +16,9 @@ struct MotionSample {
     /// 12-channel vector in model order.
     var channels: [Double] {
         [userAcceleration.x, userAcceleration.y, userAcceleration.z,
-         gravity.x, gravity.y, gravity.z,
          rotationRate.x, rotationRate.y, rotationRate.z,
-         attitude.roll, attitude.pitch, attitude.yaw]
+         attitude.pitch, attitude.roll, attitude.yaw,
+         gravity.x, gravity.y, gravity.z]
     }
 
     /// Acceleration magnitude (g), gravity removed — main signal for rep counting.

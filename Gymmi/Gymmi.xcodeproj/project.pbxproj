@@ -42,6 +42,8 @@
 		00000000000000000000010A /* GymmiAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000109 /* GymmiAppIntents.swift */; };
 		00000000000000000000010C /* RestCuePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000010B /* RestCuePlayer.swift */; };
 		00000000000000000000010E /* MotraImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000010D /* MotraImport.swift */; };
+		000000000000000000000202 /* RepCountModel.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000201 /* RepCountModel.mlmodelc */; };
+		000000000000000000000204 /* ExerciseDetectionModel.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000203 /* ExerciseDetectionModel.mlmodelc */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -117,6 +119,8 @@
 		000000000000000000000109 /* GymmiAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GymmiAppIntents.swift; sourceTree = "<group>"; };
 		00000000000000000000010B /* RestCuePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestCuePlayer.swift; sourceTree = "<group>"; };
 		00000000000000000000010D /* MotraImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotraImport.swift; sourceTree = "<group>"; };
+		000000000000000000000201 /* RepCountModel.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = folder; path = RepCountModel.mlmodelc; sourceTree = "<group>"; };
+		000000000000000000000203 /* ExerciseDetectionModel.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = folder; path = ExerciseDetectionModel.mlmodelc; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -225,6 +229,7 @@
 				00000000000000000000004A /* Assets.xcassets */,
 				00000000000000000000004B /* Info.plist */,
 				00000000000000000000004C /* GymmiWatch.entitlements */,
+				000000000000000000000205 /* Models */,
 			);
 			path = GymmiWatch;
 			sourceTree = "<group>";
@@ -235,6 +240,15 @@
 				000000000000000000000048 /* SharedModels.swift */,
 			);
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		000000000000000000000205 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000201 /* RepCountModel.mlmodelc */,
+				000000000000000000000203 /* ExerciseDetectionModel.mlmodelc */,
+			);
+			path = Models;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -328,6 +342,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				000000000000000000000058 /* Assets.xcassets in Resources */,
+				000000000000000000000202 /* RepCountModel.mlmodelc in Resources */,
+				000000000000000000000204 /* ExerciseDetectionModel.mlmodelc in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
