@@ -181,12 +181,36 @@ struct MuscleRadarChart: View {
 
     private var maxValue: Double { max(1, entries.map(\.value).max() ?? 1) }
 
+    private func point(index: Int, count: Int, center: CGPoint, distance: CGFloat) -> CGPoint {
+        let angle = (Double(index) / Double(count)) * 2.0 * .pi - (.pi / 2.0)
+        return CGPoint(
+            x: center.x + CGFloat(Darwin.cos(angle)) * distance,
+            y: center.y + CGFloat(Darwin.sin(angle)) * distance
+        )
+    }
+
+    private func radarPath(center: CGPoint, radius: CGFloat, count: Int) -> Path {
+        var path = Path()
+        for (idx, item) in entries.enumerated() {
+            let ratio = max(0.08, item.value / maxValue)
+            let pt = point(index: idx, count: count, center: center, distance: CGFloat(ratio) * radius)
+            if idx == 0 {
+                path.move(to: pt)
+            } else {
+                path.addLine(to: pt)
+            }
+        }
+        path.closeSubpath()
+        return path
+    }
+
     var body: some View {
         GeometryReader { geo in
             let size = min(geo.size.width, geo.size.height)
             let center = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
             let radius = size * 0.34
             let count = max(3, entries.count)
+            let polygon = radarPath(center: center, radius: radius, count: count)
 
             ZStack {
                 ForEach([0.25, 0.5, 0.75, 1.0], id: \.self) { ring in
@@ -195,36 +219,16 @@ struct MuscleRadarChart: View {
                         .frame(width: radius * 2 * ring, height: radius * 2 * ring)
                 }
 
-                Path { path in
-                    for (idx, item) in entries.enumerated() {
-                        let angle = (Double(idx) / Double(count)) * 2 * .pi - (.pi / 2)
-                        let r = max(0.08, item.value / maxValue) * radius
-                        let pt = CGPoint(x: center.x + CGFloat(Darwin.cos(angle)) * r, y: center.y + CGFloat(Darwin.sin(angle)) * r)
-                        if idx == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
-                    }
-                    path.closeSubpath()
-                }
-                .fill(GymmiTheme.bronze.opacity(0.28))
-
-                Path { path in
-                    for (idx, item) in entries.enumerated() {
-                        let angle = (Double(idx) / Double(count)) * 2 * .pi - (.pi / 2)
-                        let r = max(0.08, item.value / maxValue) * radius
-                        let pt = CGPoint(x: center.x + CGFloat(Darwin.cos(angle)) * r, y: center.y + CGFloat(Darwin.sin(angle)) * r)
-                        if idx == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
-                    }
-                    path.closeSubpath()
-                }
-                .stroke(GymmiTheme.bronze, lineWidth: 2)
+                polygon.fill(GymmiTheme.bronze.opacity(0.28))
+                polygon.stroke(GymmiTheme.bronze, lineWidth: 2)
 
                 ForEach(Array(entries.enumerated()), id: \.offset) { idx, item in
-                    let angle = (Double(idx) / Double(count)) * 2 * .pi - (.pi / 2)
-                    let labelR = radius + 34
+                    let pt = point(index: idx, count: count, center: center, distance: radius + 34)
                     VStack(spacing: 1) {
                         Text(item.label).font(.caption.bold()).foregroundStyle(GymmiTheme.textPrimary)
                         Text("\(Int(item.value))").font(.caption2.monospacedDigit()).foregroundStyle(GymmiTheme.bronze)
                     }
-                    .position(x: center.x + CGFloat(Darwin.cos(angle)) * labelR, y: center.y + CGFloat(Darwin.sin(angle)) * labelR)
+                    .position(pt)
                 }
             }
         }
