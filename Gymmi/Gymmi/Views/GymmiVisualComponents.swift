@@ -76,26 +76,24 @@ struct CalendarDayBadge: View {
 
     var body: some View {
         ZStack {
-            // Calendar colours from the WorkoutTab catalog:
-            // internal workout blue, external/cardio purple, missed red.
             if hasStrength {
-                Circle().fill(GymmiTheme.calendarInternal)
+                Circle().fill(Color.white.opacity(0.92))
                 Image(systemName: "figure.strengthtraining.traditional")
                     .font(.system(size: size * 0.44, weight: .bold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(Color.black.opacity(0.85))
             } else if hasCardio {
-                Circle().fill(GymmiTheme.calendarExternal)
-                Image(systemName: "figure.hiking")
+                Circle().fill(Color(red: 0x8F / 255, green: 0xB8 / 255, blue: 0x4E / 255))
+                Image(systemName: "figure.walk")
                     .font(.system(size: size * 0.44, weight: .bold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(Color.black.opacity(0.85))
             } else {
-                Circle().fill(isToday ? GymmiTheme.textPrimary.opacity(0.14) : GymmiTheme.textPrimary.opacity(0.05))
+                Circle().fill(isToday ? GymmiTheme.textPrimary.opacity(0.18) : GymmiTheme.textPrimary.opacity(0.06))
                 Text("\(dayNumber)")
                     .font(.system(size: size * 0.36, weight: .semibold, design: .rounded).monospacedDigit())
                     .foregroundStyle(isToday ? GymmiTheme.textPrimary : GymmiTheme.textSecondary)
             }
             if isToday {
-                Circle().stroke(GymmiTheme.brandBlue, lineWidth: 2)
+                Circle().stroke(GymmiTheme.bronze, lineWidth: 2)
             }
         }
         .frame(width: size, height: size)

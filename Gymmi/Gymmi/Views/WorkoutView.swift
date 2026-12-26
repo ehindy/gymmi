@@ -12,6 +12,7 @@ struct WorkoutView: View {
     @State private var activeWorkout: Workout?
     @State private var showCalendar = false
     @State private var showGenerator = false
+    @State private var showMuscleRecovery = false
 
     private var hebrew: Bool { workoutStore.preferHebrew }
     private var statuses: [MuscleRecoveryStatus] {
@@ -78,6 +79,9 @@ struct WorkoutView: View {
             }
             .navigationDestination(isPresented: $showCalendar) {
                 WorkoutCalendarView()
+            }
+            .navigationDestination(isPresented: $showMuscleRecovery) {
+                MuscleRecoveryView()
             }
             .sheet(item: $activeWorkout) { workout in
                 NavigationStack {
@@ -158,8 +162,13 @@ struct WorkoutView: View {
         VStack(spacing: 10) {
             TabView(selection: $selectedMuscleIndex) {
                 ForEach(Array(statuses.enumerated()), id: \.element.id) { index, status in
-                    MuscleRecoveryGauge(status: status, preferHebrew: hebrew)
-                        .tag(index)
+                    Button {
+                        showMuscleRecovery = true
+                    } label: {
+                        MuscleRecoveryGauge(status: status, preferHebrew: false)
+                    }
+                    .buttonStyle(.plain)
+                    .tag(index)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -449,6 +458,7 @@ struct WorkoutDetailView: View {
     @State private var restEndsAt: Date?
     @State private var now = Date()
     @State private var showDiscardConfirm = false
+    @State private var showFinishConfirm = false
     @State private var savedAsTemplate = false
     @State private var showSummarySheet = false
     @State private var collapsedEntryIds: Set<UUID> = []
@@ -560,10 +570,14 @@ struct WorkoutDetailView: View {
             }
         }
         .sheet(isPresented: $showingPicker) {
-            ExerciseListView { exercise in
-                addExercise(exercise)
-                showingPicker = false
-            }
+            ExerciseListView(
+                onSelectMultiple: { exercises in
+                    for exercise in exercises {
+                        addExercise(exercise)
+                    }
+                    showingPicker = false
+                }
+            )
         }
         .sheet(item: $swapTarget) { target in
             ExerciseListView { exercise in
@@ -605,6 +619,31 @@ struct WorkoutDetailView: View {
             )
             .environmentObject(workoutStore)
             .environmentObject(exerciseStore)
+        }
+        .confirmationDialog(
+            "\(workout.completedSets)/\(workout.totalSets) Sets Logged",
+            isPresented: $showFinishConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Log All Sets") {
+                for eIdx in workout.entries.indices {
+                    for sIdx in workout.entries[eIdx].sets.indices {
+                        workout.entries[eIdx].sets[sIdx].completed = true
+                    }
+                }
+                completeAndShowSummary()
+            }
+            let unlogged = max(0, workout.totalSets - workout.completedSets)
+            Button("Discard \(unlogged) Unlogged \(unlogged == 1 ? "Set" : "Sets")", role: .destructive) {
+                for eIdx in workout.entries.indices {
+                    workout.entries[eIdx].sets.removeAll { !$0.completed }
+                }
+                workout.entries.removeAll { $0.sets.isEmpty }
+                completeAndShowSummary()
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Some sets are not checked off yet.")
         }
         .confirmationDialog(
             hebrew ? "למחוק את האימון?" : "Discard this workout?",
@@ -809,6 +848,15 @@ struct WorkoutDetailView: View {
     }
 
     private func finishWorkout() {
+        let unlogged = workout.totalSets - workout.completedSets
+        if workout.totalSets > 0 && unlogged > 0 {
+            showFinishConfirm = true
+        } else {
+            completeAndShowSummary()
+        }
+    }
+
+    private func completeAndShowSummary() {
         workout.finishedAt = Date()
         persist()
         restEndsAt = nil
@@ -1635,6 +1683,122 @@ struct WorkoutDetailView: View {
             primaryMuscle: exerciseStore.exercise(slug: entry.exerciseSlug)?.primaryMuscles.first,
             targetReps: entry.sets.first?.reps,
             targetSets: entry.sets.count))
+    }
+}
+
+struct MuscleRecoveryView: View {
+    @EnvironmentObject private var workoutStore: WorkoutStore
+    @EnvironmentObject private var exerciseStore: ExerciseStore
+    @State private var mode: RecoveryMode = .chart
+
+    enum RecoveryMode: String, CaseIterable, Identifiable {
+        case chart = "Chart"
+        case mannequin = "Mannequin"
+        var id: String { rawValue }
+    }
+
+    private var statuses: [MuscleRecoveryStatus] {
+        workoutStore.recoveryStatuses(using: exerciseStore)
+            .sorted { $0.recoveryFraction > $1.recoveryFraction }
+    }
+
+    private var freshCount: Int { statuses.filter { $0.recoveryFraction >= 0.90 }.count }
+    private var recoveringCount: Int { statuses.count - freshCount }
+
+    private var lastWorkoutLabel: String {
+        guard let last = workoutStore.workouts.map(\.date).max() else { return "None" }
+        let days = max(0, Calendar.current.dateComponents(
+            [.day],
+            from: Calendar.current.startOfDay(for: last),
+            to: Calendar.current.startOfDay(for: Date())
+        ).day ?? 0)
+        if days == 0 { return "Today" }
+        return days == 1 ? "1 Day" : "\(days) Days"
+    }
+
+    private var workedMuscles: Set<GymmiMuscleGroup> {
+        Set(statuses.filter { $0.recoveryFraction < 0.95 }.map(\.muscle))
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                HStack {
+                    recoveryStat(icon: "calendar", color: GymmiTheme.textSecondary, value: lastWorkoutLabel, label: "LAST WORKOUT")
+                    Spacer()
+                    recoveryStat(icon: "heart.fill", color: GymmiTheme.recoveryGreen, value: "\(freshCount)", label: "FRESH")
+                    Spacer()
+                    recoveryStat(icon: "heart.fill", color: GymmiTheme.recoveryOrange, value: "\(recoveringCount)", label: "RECOVERING")
+                }
+                .gymmiCard()
+
+                VStack(spacing: 18) {
+                    Picker("", selection: $mode) {
+                        ForEach(RecoveryMode.allCases) { item in
+                            Text(item.rawValue).tag(item)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    if mode == .chart {
+                        VStack(spacing: 14) {
+                            ForEach(statuses) { status in
+                                VStack(spacing: 6) {
+                                    HStack {
+                                        Text(status.muscle.displayName)
+                                            .font(.subheadline.weight(.medium))
+                                            .foregroundStyle(GymmiTheme.textPrimary)
+                                        Spacer()
+                                        Text("\(status.percentage)%")
+                                            .font(.subheadline.monospacedDigit().weight(.semibold))
+                                            .foregroundStyle(GymmiTheme.textSecondary)
+                                    }
+                                    GeometryReader { geo in
+                                        ZStack(alignment: .leading) {
+                                            Capsule().fill(GymmiTheme.textPrimary.opacity(0.08))
+                                            Capsule()
+                                                .fill(GymmiTheme.recoveryColor(status.recoveryFraction))
+                                                .frame(width: max(8, geo.size.width * status.recoveryFraction))
+                                        }
+                                    }
+                                    .frame(height: 6)
+                                }
+                            }
+                        }
+                    } else {
+                        HStack(spacing: 16) {
+                            AnatomicalMannequinView(isFront: true, trained: workedMuscles)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 360)
+                            AnatomicalMannequinView(isFront: false, trained: workedMuscles)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 360)
+                        }
+                    }
+                }
+                .gymmiCard()
+            }
+            .padding()
+        }
+        .background(GymmiTheme.background)
+        .navigationTitle("Muscle Recovery")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func recoveryStat(icon: String, color: Color, value: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.subheadline)
+                    .foregroundStyle(color)
+                Text(value)
+                    .font(.headline.monospacedDigit().bold())
+                    .foregroundStyle(GymmiTheme.textPrimary)
+            }
+            Text(label)
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(GymmiTheme.textSecondary)
+        }
     }
 }
 

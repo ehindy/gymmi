@@ -11,6 +11,7 @@ struct ExerciseListView: View {
     @State private var favoritesOnly = false
     @State private var showExcluded = false
     @State private var sort: SortMode = .popularity
+    @State private var selectedSlugs: Set<String> = []
 
     enum VideoFilter: CaseIterable {
         case all, withVideo, noVideo
@@ -20,8 +21,10 @@ struct ExerciseListView: View {
     }
     /// Set true when pushed inside an existing NavigationStack (avoids nested NavigationStacks).
     var embeddedInNavigationStack: Bool = false
-    /// אם מוגדר, בחירת תרגיל קוראת לפונקציה במקום לפתוח פרטים (למשל הוספה לאימון).
+    /// Optional single-select callback (replaces NavigationLink).
     var onSelect: ((Exercise) -> Void)? = nil
+    /// Optional multi-select callback for adding multiple exercises at once.
+    var onSelectMultiple: (([Exercise]) -> Void)? = nil
 
     private var hebrew: Bool { workoutStore.preferHebrew }
 
@@ -63,20 +66,59 @@ struct ExerciseListView: View {
 
     private var listContent: some View {
         let items = filtered
-        return VStack(spacing: 0) {
-            filterRows
-            List(items) { exercise in
-                if let onSelect {
-                    Button { onSelect(exercise) } label: { row(exercise) }
+        return ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                filterRows
+                List(items) { exercise in
+                    if let onSelectMultiple {
+                        let isSelected = selectedSlugs.contains(exercise.slug)
+                        Button {
+                            if isSelected {
+                                selectedSlugs.remove(exercise.slug)
+                            } else {
+                                selectedSlugs.insert(exercise.slug)
+                            }
+                            GymmiHaptics.selection()
+                        } label: {
+                            HStack(spacing: 10) {
+                                row(exercise)
+                                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                    .font(.title3)
+                                    .foregroundStyle(isSelected ? GymmiTheme.bronze : GymmiTheme.textTertiary)
+                            }
+                        }
                         .buttonStyle(.plain)
-                } else {
-                    NavigationLink { ExerciseDetailView(exercise: exercise) } label: { row(exercise) }
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    } else if let onSelect {
+                        Button { onSelect(exercise) } label: { row(exercise) }
+                            .buttonStyle(.plain)
+                    } else {
+                        NavigationLink { ExerciseDetailView(exercise: exercise) } label: { row(exercise) }
+                    }
                 }
+                .listStyle(.plain)
+                .padding(.bottom, (onSelectMultiple != nil && !selectedSlugs.isEmpty) ? 68 : 0)
+                Text("\(items.count) exercises · \(store.videoPaths.count) of \(store.exercises.count) have video")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .padding(.vertical, 6)
             }
-            .listStyle(.plain)
-            Text("\(items.count) exercises · \(store.videoPaths.count) of \(store.exercises.count) have video")
-                .font(.caption).foregroundStyle(.secondary)
-                .padding(.vertical, 6)
+
+            if let onSelectMultiple, !selectedSlugs.isEmpty {
+                Button {
+                    let chosen = store.exercises.filter { selectedSlugs.contains($0.slug) }
+                    onSelectMultiple(chosen)
+                } label: {
+                    Text("Add Exercises (\(selectedSlugs.count))")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 26)
+                        .padding(.vertical, 14)
+                        .background(GymmiTheme.bronze)
+                        .clipShape(Capsule())
+                        .shadow(color: .black.opacity(0.32), radius: 10, y: 4)
+                }
+                .padding(.bottom, 22)
+            }
         }
         .navigationTitle("Exercises")
         .searchable(text: $search, prompt: "Search exercises")
