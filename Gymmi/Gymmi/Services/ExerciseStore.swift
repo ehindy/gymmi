@@ -64,6 +64,6 @@ final class ExerciseStore: ObservableObject {
             }
             .sorted { $0.1 > $1.1 }
             .prefix(limit)
-            .map(\.0)
+            .map { $0.0 }
     }
 }

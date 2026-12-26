@@ -364,7 +364,7 @@ struct GenerateWorkoutSheet: View {
                 }
                 Section(hebrew ? "ציוד זמין" : "Available equipment") {
                     Picker(hebrew ? "ציוד" : "Equipment", selection: $equipment) {
-                        ForEach(equipmentChoices, id: \.1) { choice in
+                        ForEach(Array(equipmentChoices.enumerated()), id: \.offset) { _, choice in
                             Text(hebrew ? choice.1 : choice.2).tag(choice.0)
                         }
                     }
