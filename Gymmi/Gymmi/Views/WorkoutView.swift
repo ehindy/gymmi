@@ -483,31 +483,38 @@ struct WorkoutDetailView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottom) {
+        let isActive = workout.finishedAt == nil
+        return ZStack(alignment: .bottom) {
             ScrollView {
-                GymmiDuoSplit(spacing: 18) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        headerSection
-                        summaryMetricsRow
-                        workoutLogSection
-                        finishSection
+                if isActive {
+                    activeWorkoutContent
+                        .padding()
+                        .padding(.bottom, restRemaining > 0 ? 150 : 96)
+                } else {
+                    GymmiDuoSplit(spacing: 18) {
+                        VStack(alignment: .leading, spacing: 18) {
+                            headerSection
+                            summaryMetricsRow
+                            workoutLogSection
+                            finishSection
+                        }
+                    } secondary: {
+                        VStack(alignment: .leading, spacing: 16) {
+                            Text("Details").font(.title3.bold())
+                            MuscleSilhouetteCard(trainedMuscles: primaryMuscles, preferHebrew: false)
+                            heartRateCard
+                            heartRateZonesCard
+                            if let sourceName = workout.sourceTemplateName { sourceTemplateCard(name: sourceName) }
+                            volumeProgressionCard
+                        }
                     }
-                } secondary: {
-                    VStack(alignment: .leading, spacing: 16) {
-                        Text("Details").font(.title3.bold())
-                        MuscleSilhouetteCard(trainedMuscles: primaryMuscles, preferHebrew: false)
-                        heartRateCard
-                        heartRateZonesCard
-                        if let sourceName = workout.sourceTemplateName { sourceTemplateCard(name: sourceName) }
-                        volumeProgressionCard
-                    }
+                    .padding()
+                    .padding(.bottom, 32)
                 }
-                .padding()
-                .padding(.bottom, restRemaining > 0 ? 150 : 92)
             }
 
             VStack(spacing: 10) {
-                if workout.finishedAt == nil {
+                if isActive {
                     HStack(spacing: 12) {
                         Button {
                             showingPicker = true
@@ -546,11 +553,38 @@ struct WorkoutDetailView: View {
             .padding(.horizontal, 16)
         }
         .background(GymmiTheme.background)
-        .navigationTitle(GymmiTheme.formatDuration(liveDuration))
+        .navigationTitle(isActive ? GymmiTheme.formatDuration(liveDuration) : "Workout")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if workout.finishedAt == nil {
-                ToolbarItem(placement: .primaryAction) {
+            if isActive {
+                ToolbarItemGroup(placement: .primaryAction) {
+                    Menu {
+                        Button {
+                            captionDraft = workout.notes
+                            showCaptionSheet = true
+                        } label: {
+                            Label("Add Caption", systemImage: "text.alignleft")
+                        }
+                        Button {
+                            _ = workoutStore.saveAsTemplate(workout)
+                            savedAsTemplate = true
+                            GymmiHaptics.success()
+                        } label: {
+                            Label(savedAsTemplate ? "Saved as Template" : "Save as Template",
+                                  systemImage: savedAsTemplate ? "checkmark" : "square.and.arrow.down")
+                        }
+                        .disabled(savedAsTemplate)
+                        Divider()
+                        Button(role: .destructive) {
+                            showDiscardConfirm = true
+                        } label: {
+                            Label("Discard Workout", systemImage: "trash")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                            .font(.subheadline.weight(.semibold))
+                    }
+
                     Button {
                         finishWorkout()
                     } label: {
@@ -803,6 +837,42 @@ struct WorkoutDetailView: View {
     }
 
     // MARK: Workout log
+
+    private var activeWorkoutContent: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if workout.entries.isEmpty {
+                VStack(spacing: 12) {
+                    Spacer(minLength: 90)
+                    Text("Tap + to add exercises and start logging your workout.")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(GymmiTheme.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 24)
+                    Spacer(minLength: 90)
+                }
+                .frame(maxWidth: .infinity)
+            } else {
+                ForEach($workout.entries) { $entry in
+                    let currentId = entry.id
+                    entryCard(entry: $entry)
+                        .opacity(draggedEntryId == currentId ? 0.45 : 1.0)
+                        .onDrag {
+                            draggedEntryId = currentId
+                            return NSItemProvider(object: currentId.uuidString as NSString)
+                        }
+                        .onDrop(
+                            of: [.text],
+                            delegate: ExerciseDropDelegate(
+                                targetId: currentId,
+                                entries: $workout.entries,
+                                draggedId: $draggedEntryId,
+                                onMoved: { persistAndSendPlan() }
+                            )
+                        )
+                }
+            }
+        }
+    }
 
     private var floatingRestBar: some View {
         let elapsed = max(0, restTotal - restRemaining)
@@ -1767,10 +1837,10 @@ struct MuscleRecoveryView: View {
                         }
                     } else {
                         HStack(spacing: 16) {
-                            AnatomicalMannequinView(isFront: true, trained: workedMuscles, recoveryFractions: Dictionary(uniqueKeysWithValues: statuses.map { ($0.muscle, $0.recoveryFraction) }))
+                            AnatomicalMannequinView(isFront: true, trained: workedMuscles)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 360)
-                            AnatomicalMannequinView(isFront: false, trained: workedMuscles, recoveryFractions: Dictionary(uniqueKeysWithValues: statuses.map { ($0.muscle, $0.recoveryFraction) }))
+                            AnatomicalMannequinView(isFront: false, trained: workedMuscles)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 360)
                         }
