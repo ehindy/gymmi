@@ -449,6 +449,7 @@ struct WorkoutDetailView: View {
     @State private var now = Date()
     @State private var showDiscardConfirm = false
     @State private var savedAsTemplate = false
+    @State private var collapsedEntryIds: Set<UUID> = []
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var hebrew: Bool { workoutStore.preferHebrew }
@@ -698,10 +699,11 @@ struct WorkoutDetailView: View {
     // MARK: Workout log
 
     private var workoutLogSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(hebrew ? "פירוט אימון" : "Workout Log").font(.title3.bold())
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Workout Log (\(workout.totalSets))")
+                .font(.title3.bold())
             if workout.entries.isEmpty {
-                Text(hebrew ? "הוסף תרגיל כדי להתחיל." : "Add an exercise to get started.")
+                Text("Add an exercise to get started.")
                     .font(.subheadline).foregroundStyle(GymmiTheme.textSecondary)
             }
             ForEach($workout.entries) { $entry in
@@ -710,254 +712,360 @@ struct WorkoutDetailView: View {
         }
     }
 
+    private func toggleCollapsed(_ entryId: UUID) {
+        withAnimation(.easeInOut(duration: 0.22)) {
+            if collapsedEntryIds.contains(entryId) {
+                collapsedEntryIds.remove(entryId)
+            } else {
+                collapsedEntryIds.insert(entryId)
+            }
+        }
+    }
+
     @ViewBuilder
     private func entryCard(entry: Binding<WorkoutEntry>) -> some View {
-        let exercise = exerciseStore.exercise(slug: entry.wrappedValue.exerciseSlug)
-        let previous = workoutStore.lastPerformance(
-            slug: entry.wrappedValue.exerciseSlug, excludingWorkoutId: workout.id)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                ExerciseThumbnailView(slug: entry.wrappedValue.exerciseSlug, size: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.wrappedValue.exerciseName)
-                        .font(.headline).foregroundStyle(GymmiTheme.brandBlue)
-                    if entry.wrappedValue.supersetId != nil {
-                        Text(hebrew ? "סופרסט" : "Superset")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(GymmiTheme.berry)
+        let current = entry.wrappedValue
+        let exercise = exerciseStore.exercise(slug: current.exerciseSlug)
+        let isCollapsed = collapsedEntryIds.contains(current.id)
+        let unit = current.effectiveWeightUnit(default: workoutStore.weightUnit)
+
+        VStack(alignment: .leading, spacing: 0) {
+            entryHeader(entry: current, isCollapsed: isCollapsed)
+
+            if !isCollapsed {
+                tableHeaderRow(entryId: current.id, exercise: exercise, unit: unit)
+                    .padding(.top, 14)
+                    .padding(.bottom, 6)
+
+                ForEach(Array(current.sets.enumerated()), id: \.element.id) { index, set in
+                    setTableRow(
+                        entryId: current.id,
+                        entryDefaultRest: current.restSeconds,
+                        set: set,
+                        displayNumber: workingSetNumber(in: current.sets, upTo: index),
+                        exercise: exercise,
+                        unit: unit
+                    )
+                    if index < current.sets.count - 1 {
+                        Divider().overlay(GymmiTheme.border.opacity(0.65))
                     }
+                }
+
+                HStack {
+                    Button {
+                        addSet(to: current.id, exercise: exercise)
+                    } label: {
+                        Label("Add Set", systemImage: "plus")
+                            .font(.caption.bold())
+                            .foregroundStyle(GymmiTheme.bronze)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.plain)
+                    Spacer()
+                    let previous = workoutStore.lastPerformance(
+                        slug: current.exerciseSlug, excludingWorkoutId: workout.id)
                     if !previous.isEmpty {
-                        Text((hebrew ? "קודם: " : "Previous: ")
-                             + previous.map { setSummaryText($0) }.joined(separator: " · "))
-                            .font(.caption2).foregroundStyle(GymmiTheme.textSecondary)
-                            .lineLimit(2)
+                        Text("Prev: " + previous.prefix(2).map { setSummaryText($0, unit: unit) }.joined(separator: " · "))
+                            .font(.caption2)
+                            .foregroundStyle(GymmiTheme.textTertiary)
+                            .lineLimit(1)
                     }
                 }
-                Spacer()
-                entryMenu(entryId: entry.wrappedValue.id)
+                .padding(.top, 8)
             }
-            .contentShape(Rectangle())
-            .onTapGesture { selectOnWatch(entry.wrappedValue) }
-
-            VStack(spacing: 10) {
-                ForEach(Array(entry.wrappedValue.sets.enumerated()), id: \.element.id) { index, set in
-                    setRow(entry: entry, set: set, setNumber: index + 1, exercise: exercise)
-                }
-            }
-
-            Button(hebrew ? "+ הוסף סט" : "+ Add Set") {
-                addSet(to: entry.wrappedValue.id, exercise: exercise)
-            }
-            .font(.caption.bold()).foregroundStyle(GymmiTheme.brandBlue)
         }
-        .padding(16)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
         .background(GymmiTheme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(entry.wrappedValue.supersetId != nil
+                .stroke(current.supersetId != nil
                         ? GymmiTheme.berry.opacity(0.7)
                         : GymmiTheme.border,
-                        lineWidth: entry.wrappedValue.supersetId != nil ? 2 : 1)
+                        lineWidth: current.supersetId != nil ? 2 : 1)
         )
     }
 
-    private func setSummaryText(_ set: WorkoutSet) -> String {
+    private func entryHeader(entry: WorkoutEntry, isCollapsed: Bool) -> some View {
+        HStack(spacing: 12) {
+            ExerciseThumbnailView(slug: entry.exerciseSlug, size: 54, cornerRadius: 14)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(entry.exerciseName)
+                    .font(.headline.bold())
+                    .foregroundStyle(GymmiTheme.textPrimary)
+                    .lineLimit(2)
+                HStack(spacing: 6) {
+                    Text("\(entry.sets.count) \(entry.sets.count == 1 ? "Set" : "Sets")")
+                        .font(.subheadline)
+                        .foregroundStyle(GymmiTheme.textSecondary)
+                    if entry.supersetId != nil {
+                        Text("Superset")
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(GymmiTheme.berry)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(GymmiTheme.berry.opacity(0.15))
+                            .clipShape(Capsule())
+                    }
+                }
+            }
+
+            Spacer(minLength: 4)
+
+            entryMenu(entry: entry)
+
+            Button {
+                toggleCollapsed(entry.id)
+            } label: {
+                Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(GymmiTheme.textSecondary)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { toggleCollapsed(entry.id) }
+    }
+
+    private func tableHeaderRow(entryId: UUID, exercise: Exercise?, unit: WeightUnit) -> some View {
+        let metric = exercise?.primaryMetricValue ?? "reps"
+        let metricTitle = metric == "time" ? "Time" : (metric == "distance" ? "Dist" : "Reps")
+        return HStack(spacing: 0) {
+            Text("Set")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(GymmiTheme.textSecondary)
+                .frame(width: 58, alignment: .center)
+
+            Text("Rest")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(GymmiTheme.textSecondary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(GymmiTheme.surfaceElevated)
+                .clipShape(Capsule())
+                .frame(maxWidth: .infinity, alignment: .center)
+
+            Text(metricTitle)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(GymmiTheme.textSecondary)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 5)
+                .background(GymmiTheme.surfaceElevated)
+                .clipShape(Capsule())
+                .frame(maxWidth: .infinity, alignment: .center)
+
+            if exercise?.allowsExternalWeight ?? true {
+                Menu {
+                    Button {
+                        updateEntry(entryId) { $0.weightUnitRaw = WeightUnit.kg.rawValue }
+                    } label: {
+                        Label("Kilograms (kg)", systemImage: unit == .kg ? "checkmark" : "scalemass")
+                    }
+                    Button {
+                        updateEntry(entryId) { $0.weightUnitRaw = WeightUnit.lb.rawValue }
+                    } label: {
+                        Label("Pounds (lb)", systemImage: unit == .lb ? "checkmark" : "scalemass")
+                    }
+                } label: {
+                    HStack(spacing: 3) {
+                        Text(exercise?.isDoubleWeight == true ? "\(unit.label) x2" : unit.label)
+                            .font(.caption.weight(.semibold))
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 9, weight: .bold))
+                    }
+                    .foregroundStyle(GymmiTheme.bronze)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(GymmiTheme.bronze.opacity(0.16))
+                    .clipShape(Capsule())
+                }
+                .frame(maxWidth: .infinity, alignment: .center)
+            } else {
+                Text("BW")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(GymmiTheme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
+        }
+    }
+
+    private func workingSetNumber(in sets: [WorkoutSet], upTo index: Int) -> Int {
+        var count = 0
+        for i in 0...index where sets[i].kind != .warmup && sets[i].kind != .cooldown {
+            count += 1
+        }
+        return max(1, count)
+    }
+
+    private func restDisplayString(set: WorkoutSet, entryDefaultRest: Int?) -> String {
+        let secs = Int(set.restSeconds ?? Double(entryDefaultRest ?? workoutStore.defaultRestSeconds))
+        return GymmiTheme.formatDuration(TimeInterval(secs))
+    }
+
+    private func setTableRow(
+        entryId: UUID,
+        entryDefaultRest: Int?,
+        set: WorkoutSet,
+        displayNumber: Int,
+        exercise: Exercise?,
+        unit: WeightUnit
+    ) -> some View {
+        let metric = exercise?.primaryMetricValue ?? "reps"
+        let setLabel = set.kind.badge ?? "\(displayNumber)"
+        let setLabelColor: Color = {
+            if set.completed { return GymmiTheme.bronze }
+            switch set.kind {
+            case .warmup: return GymmiTheme.recoveryOrange
+            case .cooldown: return GymmiTheme.brandBlue
+            case .drop: return GymmiTheme.berry
+            case .normal: return GymmiTheme.textPrimary
+            }
+        }()
+
+        return HStack(spacing: 0) {
+            Menu {
+                Button {
+                    toggleSetCompleted(entryId: entryId, setId: set.id)
+                } label: {
+                    Label(set.completed ? "Mark Incomplete" : "Complete Set",
+                          systemImage: set.completed ? "circle" : "checkmark.circle.fill")
+                }
+                Divider()
+                ForEach(SetKind.allCases, id: \.self) { kind in
+                    Button {
+                        updateSet(entryId: entryId, setId: set.id) { $0.kind = kind }
+                    } label: {
+                        Label(kind.englishName, systemImage: set.kind == kind ? "checkmark" : "circle")
+                    }
+                }
+                Divider()
+                Button(role: .destructive) {
+                    updateEntry(entryId) { $0.sets.removeAll { $0.id == set.id } }
+                } label: {
+                    Label("Delete Set", systemImage: "trash")
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    if set.completed {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(GymmiTheme.bronze)
+                    }
+                    Text(setLabel)
+                        .font(.body.monospacedDigit().weight(.semibold))
+                        .foregroundStyle(setLabelColor)
+                }
+                .frame(width: 58, alignment: .center)
+            }
+
+            Menu {
+                ForEach([30, 45, 60, 90, 120, 180], id: \.self) { secs in
+                    Button(GymmiTheme.formatDuration(TimeInterval(secs))) {
+                        updateSet(entryId: entryId, setId: set.id) { $0.restSeconds = TimeInterval(secs) }
+                    }
+                }
+            } label: {
+                Text(restDisplayString(set: set, entryDefaultRest: entryDefaultRest))
+                    .font(.body.monospacedDigit())
+                    .foregroundStyle(GymmiTheme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
+
+            Group {
+                if metric == "time" {
+                    TextField("0", value: durationBinding(entryId: entryId, set: set), format: .number)
+                        .keyboardType(.numberPad)
+                } else if metric == "distance" {
+                    TextField("0", value: distanceBinding(entryId: entryId, set: set), format: .number)
+                        .keyboardType(.decimalPad)
+                } else {
+                    TextField("0", value: repsBinding(entryId: entryId, set: set), format: .number)
+                        .keyboardType(.numberPad)
+                }
+            }
+            .multilineTextAlignment(.center)
+            .font(.body.monospacedDigit().weight(.medium))
+            .foregroundStyle(GymmiTheme.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .center)
+
+            if exercise?.allowsExternalWeight ?? true {
+                TextField("0", value: weightBinding(entryId: entryId, set: set, unit: unit), format: .number)
+                    .keyboardType(exercise?.allowsNegativeWeight == true ? .numbersAndPunctuation : .decimalPad)
+                    .multilineTextAlignment(.center)
+                    .font(.body.monospacedDigit().weight(.medium))
+                    .foregroundStyle(GymmiTheme.textPrimary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            } else {
+                Text("—")
+                    .font(.body)
+                    .foregroundStyle(GymmiTheme.textTertiary)
+                    .frame(maxWidth: .infinity, alignment: .center)
+            }
+        }
+        .padding(.vertical, 10)
+        .background(set.completed ? GymmiTheme.bronze.opacity(0.08) : Color.clear)
+    }
+
+    private func setSummaryText(_ set: WorkoutSet, unit: WeightUnit) -> String {
         if let seconds = set.durationSeconds, seconds > 0, set.reps == 0 {
             return GymmiTheme.formatDuration(seconds)
         }
         if let meters = set.distanceMeters, meters > 0, set.reps == 0 {
             return workoutStore.distanceUnitValue.format(meters: meters)
         }
-        return "\(workoutStore.weightUnit.format(set.weightKg)) × \(set.reps)"
+        return "\(unit.format(set.weightKg)) × \(set.reps)"
     }
 
     @ViewBuilder
-    private func entryMenu(entryId: UUID) -> some View {
+    private func entryMenu(entry: WorkoutEntry) -> some View {
+        let entryId = entry.id
         Menu {
+            Button {
+                selectOnWatch(entry)
+            } label: {
+                Label("Send to Apple Watch", systemImage: "applewatch")
+            }
             Button {
                 swapTarget = SwapTarget(id: entryId)
             } label: {
-                Label(hebrew ? "החלף תרגיל" : "Swap Exercise", systemImage: "arrow.left.arrow.right")
+                Label("Swap Exercise", systemImage: "arrow.left.arrow.right")
             }
             Button {
                 duplicateEntry(entryId)
             } label: {
-                Label(hebrew ? "שכפל" : "Duplicate", systemImage: "plus.square.on.square")
+                Label("Duplicate", systemImage: "plus.square.on.square")
             }
             Button {
                 moveEntry(entryId, by: -1)
             } label: {
-                Label(hebrew ? "הזז למעלה" : "Move Up", systemImage: "arrow.up")
+                Label("Move Up", systemImage: "arrow.up")
             }
             Button {
                 moveEntry(entryId, by: 1)
             } label: {
-                Label(hebrew ? "הזז למטה" : "Move Down", systemImage: "arrow.down")
+                Label("Move Down", systemImage: "arrow.down")
             }
             Button {
                 toggleSuperset(entryId)
             } label: {
-                Label(hebrew ? "סופרסט עם הבא" : "Superset with Next", systemImage: "link")
+                Label("Superset with Next", systemImage: "link")
             }
             Button(role: .destructive) {
                 workout.entries.removeAll { $0.id == entryId }
                 persistAndSendPlan()
             } label: {
-                Label(hebrew ? "מחק תרגיל" : "Delete Exercise", systemImage: "trash")
+                Label("Delete Exercise", systemImage: "trash")
             }
         } label: {
-            Image(systemName: "ellipsis.circle")
-                .foregroundStyle(GymmiTheme.textSecondary)
-        }
-    }
-
-    @ViewBuilder
-    private func setRow(entry: Binding<WorkoutEntry>, set: WorkoutSet, setNumber: Int, exercise: Exercise?) -> some View {
-        let entryId = entry.wrappedValue.id
-        let setId = set.id
-        VStack(spacing: 10) {
-            HStack(spacing: 10) {
-                Button {
-                    toggleSetCompleted(entryId: entryId, setId: setId)
-                } label: {
-                    Image(systemName: set.completed ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(set.completed ? GymmiTheme.recoveryGreen : GymmiTheme.textSecondary)
-                        .font(.title3)
-                }
-                .buttonStyle(.plain)
-
-                Menu {
-                    ForEach(SetKind.allCases, id: \.self) { kind in
-                        Button {
-                            updateSet(entryId: entryId, setId: setId) { $0.kind = kind }
-                        } label: {
-                            Label(kind.englishName,
-                                  systemImage: set.kind == kind ? "checkmark" : "circle")
-                        }
-                    }
-                } label: {
-                    Text(set.kind.badge ?? "Set \(setNumber)")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(set.kind == .normal ? GymmiTheme.textPrimary : GymmiTheme.berry)
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(GymmiTheme.surface)
-                        .clipShape(Capsule())
-                }
-
-                Spacer()
-
-                Menu {
-                    Button("No RPE") {
-                        updateSet(entryId: entryId, setId: setId) { $0.rpe = nil }
-                    }
-                    ForEach(1...10, id: \.self) { value in
-                        Button("RPE \(value) · \(EffortScale.label(value, hebrew: false))") {
-                            updateSet(entryId: entryId, setId: setId) { $0.rpe = value }
-                        }
-                    }
-                } label: {
-                    Text(set.rpe.map { "RPE \($0)" } ?? "RPE")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(set.rpe == nil ? GymmiTheme.textTertiary : GymmiTheme.bronze)
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(GymmiTheme.surface)
-                        .clipShape(Capsule())
-                }
-
-                Button(role: .destructive) {
-                    updateEntry(entryId) { $0.sets.removeAll { $0.id == setId } }
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.caption)
-                        .foregroundStyle(GymmiTheme.textTertiary)
-                }
-                .buttonStyle(.plain)
-            }
-            metricInputs(entryId: entryId, set: set, exercise: exercise)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(set.completed ? GymmiTheme.recoveryGreen.opacity(0.10) : GymmiTheme.surfaceElevated.opacity(0.75))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
-    @ViewBuilder
-    private func metricInputs(entryId: UUID, set: WorkoutSet, exercise: Exercise?) -> some View {
-        let metric = exercise?.primaryMetricValue ?? "reps"
-        HStack(spacing: 12) {
-            if exercise?.allowsExternalWeight ?? true {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(exercise?.isDoubleWeight == true
-                         ? "Weight (\(workoutStore.weightUnit.label) x2)"
-                         : "Weight (\(workoutStore.weightUnit.label))")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(GymmiTheme.textSecondary)
-                    TextField("0", value: weightBinding(entryId: entryId, set: set), format: .number)
-                        .keyboardType(exercise?.allowsNegativeWeight == true ? .numbersAndPunctuation : .decimalPad)
-                        .font(.body.monospacedDigit().weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(GymmiTheme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(GymmiTheme.border, lineWidth: 1)
-                        )
-                }
-            }
-            if metric == "time" {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Seconds")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(GymmiTheme.textSecondary)
-                    TextField("0", value: durationBinding(entryId: entryId, set: set), format: .number)
-                        .keyboardType(.numberPad)
-                        .font(.body.monospacedDigit().weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(GymmiTheme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(GymmiTheme.border, lineWidth: 1)
-                        )
-                }
-            } else if metric == "distance" {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Distance (\(workoutStore.distanceUnitValue.entryLabel))")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(GymmiTheme.textSecondary)
-                    TextField("0", value: distanceBinding(entryId: entryId, set: set), format: .number)
-                        .keyboardType(.decimalPad)
-                        .font(.body.monospacedDigit().weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(GymmiTheme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(GymmiTheme.border, lineWidth: 1)
-                        )
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Reps")
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(GymmiTheme.textSecondary)
-                    TextField("0", value: repsBinding(entryId: entryId, set: set), format: .number)
-                        .keyboardType(.numberPad)
-                        .font(.body.monospacedDigit().weight(.semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .background(GymmiTheme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .stroke(GymmiTheme.border, lineWidth: 1)
-                        )
-                }
-            }
+            Image(systemName: "ellipsis")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(GymmiTheme.textTertiary)
+                .frame(width: 28, height: 28)
+                .contentShape(Rectangle())
         }
     }
 
@@ -1097,12 +1205,15 @@ struct WorkoutDetailView: View {
 
     // MARK: Bindings (unit-aware)
 
-    private func weightBinding(entryId: UUID, set: WorkoutSet) -> Binding<Double> {
+    private func weightBinding(entryId: UUID, set: WorkoutSet, unit: WeightUnit) -> Binding<Double> {
         Binding(
-            get: { workoutStore.weightUnit.displayValue(kg: currentSet(entryId, set.id)?.weightKg ?? set.weightKg) },
+            get: {
+                let raw = unit.displayValue(kg: currentSet(entryId, set.id)?.weightKg ?? set.weightKg)
+                return (raw * 10).rounded() / 10
+            },
             set: { newValue in
                 updateSet(entryId: entryId, setId: set.id) {
-                    $0.weightKg = workoutStore.weightUnit.kg(fromDisplay: newValue)
+                    $0.weightKg = unit.kg(fromDisplay: newValue)
                 }
             })
     }

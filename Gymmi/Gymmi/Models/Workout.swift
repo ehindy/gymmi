@@ -283,6 +283,13 @@ struct WorkoutEntry: Codable, Identifiable, Hashable {
     /// tvl double-weight multiplier captured from the exercise library
     /// (2 = weight logged per hand, doubled for volume). nil = 1.
     var volumeMultiplier: Double?
+    /// Optional per-exercise display/entry weight unit ("kg" or "lb").
+    /// nil = follow WorkoutStore.weightUnit. Values are always stored in kg.
+    var weightUnitRaw: String?
+
+    func effectiveWeightUnit(default fallback: WeightUnit) -> WeightUnit {
+        weightUnitRaw.flatMap(WeightUnit.init(rawValue:)) ?? fallback
+    }
 
     var entryVolumeKg: Double {
         sets.reduce(0) { $0 + $1.volumeKg } * (volumeMultiplier ?? 1)
