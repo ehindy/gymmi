@@ -149,12 +149,11 @@ struct MuscleSilhouetteCard: View {
 
 /// Layered body diagram: outline + one image layer per muscle group,
 /// each layer tinted by that muscle's recovery colour (green fresh -> red
-/// recovering), or bronze when only a trained set is known.
+/// recovering), or brand blue when only a trained set is known.
 struct AnatomicalMannequinView: View {
     let isFront: Bool
     let trained: Set<GymmiMuscleGroup>
     var recoveryFractions: [GymmiMuscleGroup: Double] = [:]
-    @Environment(\.colorScheme) private var colorScheme
 
     private var layers: [(file: String, group: GymmiMuscleGroup?)] {
         if isFront {
@@ -171,11 +170,11 @@ struct AnatomicalMannequinView: View {
     }
 
     private func tint(for group: GymmiMuscleGroup?) -> Color {
-        guard let group else { return Color(white: 0.55) }
+        guard let group else { return Color(red: 0x8E/255, green: 0x8E/255, blue: 0x93/255) }
         if let fraction = recoveryFractions[group] {
             return GymmiTheme.recoveryColor(fraction)
         }
-        return trained.contains(group) ? GymmiTheme.bronze : Color(white: 0.55)
+        return trained.contains(group) ? GymmiTheme.brandBlue : Color(red: 0x8E/255, green: 0x8E/255, blue: 0x93/255)
     }
 
     private func layerImage(_ name: String) -> Image? {
@@ -187,17 +186,14 @@ struct AnatomicalMannequinView: View {
 
     var body: some View {
         ZStack {
-            if let outline = layerImage(isFront ? "outline-front" : "outline-rear") {
-                if colorScheme == .dark {
-                    outline.resizable().scaledToFit().colorInvert()
-                } else {
-                    outline.resizable().scaledToFit()
-                }
+            if let outline = layerImage(isFront ? "base-front" : "base-rear") {
+                outline.renderingMode(.template).resizable().scaledToFit()
+                    .foregroundStyle(Color(red: 0x8E/255, green: 0x8E/255, blue: 0x93/255))
             }
             ForEach(layers, id: \.file) { layer in
                 if let image = layerImage(layer.file) {
-                    image.resizable().scaledToFit()
-                        .colorMultiply(tint(for: layer.group))
+                    image.renderingMode(.template).resizable().scaledToFit()
+                        .foregroundStyle(tint(for: layer.group))
                 }
             }
         }
