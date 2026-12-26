@@ -455,6 +455,7 @@ struct WorkoutDetailView: View {
     @State private var captionDraft = ""
     @State private var restRemaining = 0
     @State private var restTotal = 90
+    @State private var restStartedAt: Date?
     @State private var restEndsAt: Date?
     @State private var now = Date()
     @State private var showDiscardConfirm = false
@@ -486,11 +487,11 @@ struct WorkoutDetailView: View {
         let isActive = workout.finishedAt == nil
         return ZStack(alignment: .bottom) {
             ScrollView {
-                if isActive {
-                    activeWorkoutContent
-                        .padding()
-                        .padding(.bottom, restRemaining > 0 ? 150 : 96)
-                } else {
+            if isActive {
+                activeWorkoutContent
+                    .padding()
+                    .padding(.bottom, restStartedAt != nil ? 150 : 96)
+            } else {
                     GymmiDuoSplit(spacing: 18) {
                         VStack(alignment: .leading, spacing: 18) {
                             headerSection
@@ -545,7 +546,7 @@ struct WorkoutDetailView: View {
                     }
                 }
 
-                if restRemaining > 0 {
+                if isActive, restStartedAt != nil {
                     floatingRestBar
                 }
             }
@@ -827,9 +828,11 @@ struct WorkoutDetailView: View {
 
     private func startRest(seconds: Int) {
         guard seconds > 0 else { return }
+        let start = Date()
+        restStartedAt = start
         restTotal = seconds
         restRemaining = seconds
-        restEndsAt = Date().addingTimeInterval(TimeInterval(seconds))
+        restEndsAt = start.addingTimeInterval(TimeInterval(seconds))
         if workoutStore.restAlarmEnabled {
             NotificationManager.shared.requestAuthorization()
             NotificationManager.shared.scheduleRestEnd(after: seconds, hebrew: false)
@@ -875,39 +878,29 @@ struct WorkoutDetailView: View {
     }
 
     private var floatingRestBar: some View {
-        let elapsed = max(0, restTotal - restRemaining)
+        let elapsed = restStartedAt.map { max(0, Int(now.timeIntervalSince($0))) } ?? 0
+        let isOvertime = elapsed >= restTotal
         let progress = max(0, min(1, Double(elapsed) / Double(max(1, restTotal))))
-        return VStack(alignment: .leading, spacing: 8) {
+        let barColor = isOvertime ? GymmiTheme.heartRed : GymmiTheme.recoveryOrange
+        return ZStack(alignment: .leading) {
+            GeometryReader { geo in
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(barColor.opacity(0.32))
+                    .frame(width: max(elapsed > 0 ? 28 : 0, geo.size.width * progress))
+                    .animation(.linear(duration: 0.25), value: progress)
+            }
             HStack {
                 Text(GymmiTheme.formatDuration(TimeInterval(elapsed)))
                     .font(.subheadline.monospacedDigit().bold())
-                    .foregroundStyle(GymmiTheme.recoveryOrange)
+                    .foregroundStyle(isOvertime ? GymmiTheme.heartRed : GymmiTheme.recoveryOrange)
                 Spacer()
                 Text("/ \(GymmiTheme.formatDuration(TimeInterval(restTotal)))")
-                    .font(.caption.monospacedDigit().weight(.semibold))
+                    .font(.subheadline.monospacedDigit().weight(.medium))
                     .foregroundStyle(GymmiTheme.textSecondary)
-                Button("Skip") {
-                    restEndsAt = nil
-                    restRemaining = 0
-                    NotificationManager.shared.cancelRestEnd()
-                }
-                .font(.caption.bold())
-                .foregroundStyle(GymmiTheme.textPrimary)
-                .padding(.leading, 8)
             }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.14))
-                    Capsule()
-                        .fill(GymmiTheme.recoveryOrange)
-                        .frame(width: max(6, geo.size.width * progress))
-                        .animation(.linear(duration: 0.25), value: progress)
-                }
-            }
-            .frame(height: 6)
+            .padding(.horizontal, 18)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .frame(height: 50)
         .background(GymmiTheme.surfaceElevated.opacity(0.95))
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
@@ -929,6 +922,7 @@ struct WorkoutDetailView: View {
     private func completeAndShowSummary() {
         workout.finishedAt = Date()
         persist()
+        restStartedAt = nil
         restEndsAt = nil
         restRemaining = 0
         NotificationManager.shared.cancelRestEnd()

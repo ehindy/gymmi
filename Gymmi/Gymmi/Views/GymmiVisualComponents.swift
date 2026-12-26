@@ -182,23 +182,24 @@ struct AnatomicalMannequinView: View {
     var body: some View {
         let layers = isFront ? frontLayers : rearLayers
         let outlineName = isFront ? "body_front_outline" : "body_rear_outline"
+        let grayHighlight = Color(red: 0x8E / 255, green: 0x8E / 255, blue: 0x93 / 255)
 
         ZStack {
-            // Subtle base tint for all unworked muscles
+            // Monochrome gray fill: subtle charcoal for unworked, sleek #8E8E93 gray for active muscles
             ForEach(layers, id: \.asset) { layer in
                 Image(layer.asset)
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(layer.active ? GymmiTheme.bronze.opacity(0.85) : GymmiTheme.textPrimary.opacity(0.08))
+                    .foregroundStyle(layer.active ? grayHighlight : GymmiTheme.textPrimary.opacity(0.06))
             }
 
-            // Crisp outer anatomical line art on top
+            // Crisp gray anatomical outline on top
             Image(outlineName)
                 .renderingMode(.template)
                 .resizable()
                 .scaledToFit()
-                .foregroundStyle(GymmiTheme.textPrimary.opacity(0.42))
+                .foregroundStyle(grayHighlight.opacity(0.90))
         }
     }
 }
