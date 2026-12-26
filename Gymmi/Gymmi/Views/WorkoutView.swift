@@ -449,6 +449,7 @@ struct WorkoutDetailView: View {
     @State private var now = Date()
     @State private var showDiscardConfirm = false
     @State private var savedAsTemplate = false
+    @State private var showSummarySheet = false
     @State private var collapsedEntryIds: Set<UUID> = []
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -538,6 +539,20 @@ struct WorkoutDetailView: View {
                 }
             }
             .presentationDetents([.medium])
+        }
+        .sheet(isPresented: $showSummarySheet) {
+            WorkoutSummarySheet(
+                workout: workout,
+                onDone: {
+                    showSummarySheet = false
+                    dismiss()
+                },
+                onKeepViewing: {
+                    showSummarySheet = false
+                }
+            )
+            .environmentObject(workoutStore)
+            .environmentObject(exerciseStore)
         }
         .confirmationDialog(
             hebrew ? "למחוק את האימון?" : "Discard this workout?",
@@ -1303,6 +1318,7 @@ struct WorkoutDetailView: View {
                     Task {
                         _ = await HealthKitManager.shared.saveWorkout(kind: kind, start: start, end: end)
                     }
+                    showSummarySheet = true
                 } label: {
                     Text("Finish Workout")
                         .font(.headline)
@@ -1496,4 +1512,168 @@ struct WorkoutDetailView: View {
 
 private struct SwapTarget: Identifiable {
     let id: UUID
+}
+
+struct WorkoutSummarySheet: View {
+    @EnvironmentObject private var workoutStore: WorkoutStore
+    @EnvironmentObject private var exerciseStore: ExerciseStore
+    let workout: Workout
+    var onDone: () -> Void
+    var onKeepViewing: () -> Void
+
+    private var estimatedCalories: Double {
+        workoutStore.estimatedCalories(for: workout, exerciseStore: exerciseStore)
+    }
+
+    private var caloriesLabel: String {
+        if let measured = workout.activeCalories, measured > 0 {
+            return "\(Int(measured.rounded())) kcal"
+        }
+        if estimatedCalories > 0 {
+            return "~\(Int(estimatedCalories.rounded())) kcal"
+        }
+        return "—"
+    }
+
+    private var muscles: [GymmiMuscleGroup] {
+        workout.primaryMuscles(using: exerciseStore)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 22) {
+                    VStack(spacing: 10) {
+                        ZStack {
+                            Circle()
+                                .fill(GymmiTheme.bronze.opacity(0.18))
+                                .frame(width: 78, height: 78)
+                            Image(systemName: "trophy.fill")
+                                .font(.system(size: 34, weight: .semibold))
+                                .foregroundStyle(GymmiTheme.bronze)
+                        }
+                        Text("Workout Complete")
+                            .font(.title2.bold())
+                            .foregroundStyle(GymmiTheme.textPrimary)
+                        Text(workout.title)
+                            .font(.headline)
+                            .foregroundStyle(GymmiTheme.textSecondary)
+                        Text(workout.date.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption)
+                            .foregroundStyle(GymmiTheme.textTertiary)
+                    }
+                    .padding(.top, 8)
+
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)], spacing: 12) {
+                        summaryCard(icon: "clock.fill", label: "Duration", value: GymmiTheme.formatCompactDuration(workout.duration))
+                        summaryCard(icon: "scalemass.fill", label: "Volume", value: workoutStore.weightUnit.format(workout.totalVolumeKg))
+                        summaryCard(icon: "checkmark.circle.fill", label: "Sets", value: "\(workout.completedSets)/\(workout.totalSets)")
+                        summaryCard(icon: "flame.fill", label: "Calories", value: caloriesLabel)
+                    }
+
+                    if let effort = workout.effort {
+                        HStack {
+                            Label("Effort (RPE)", systemImage: "gauge.with.dots.needle.67percent")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(GymmiTheme.textPrimary)
+                            Spacer()
+                            Text("\(effort)/10 · \(EffortScale.label(effort, hebrew: false))")
+                                .font(.subheadline.bold())
+                                .foregroundStyle(GymmiTheme.bronze)
+                        }
+                        .gymmiCard()
+                    }
+
+                    if !muscles.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Muscles Trained")
+                                .font(.headline)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(muscles) { muscle in
+                                        Text(muscle.displayName)
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(GymmiTheme.bronze)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 6)
+                                            .background(GymmiTheme.bronze.opacity(0.16))
+                                            .clipShape(Capsule())
+                                    }
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .gymmiCard()
+                    }
+
+                    if !workout.entries.isEmpty {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Exercises (\(workout.entries.count))")
+                                .font(.headline)
+                            ForEach(Array(workout.entries.enumerated()), id: \.element.id) { idx, entry in
+                                HStack(spacing: 12) {
+                                    ExerciseThumbnailView(slug: entry.exerciseSlug, size: 42, cornerRadius: 10)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(entry.exerciseName)
+                                            .font(.subheadline.weight(.semibold))
+                                            .foregroundStyle(GymmiTheme.textPrimary)
+                                            .lineLimit(1)
+                                        Text("\(entry.sets.count) sets · \(workoutStore.weightUnit.format(entry.entryVolumeKg))")
+                                            .font(.caption)
+                                            .foregroundStyle(GymmiTheme.textSecondary)
+                                    }
+                                    Spacer()
+                                }
+                                if idx < workout.entries.count - 1 {
+                                    Divider().overlay(GymmiTheme.border.opacity(0.6))
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .gymmiCard()
+                    }
+
+                    VStack(spacing: 10) {
+                        Button(action: onDone) {
+                            Text("Done")
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 15)
+                                .background(GymmiTheme.accent)
+                                .foregroundStyle(.white)
+                                .clipShape(Capsule())
+                        }
+                        Button(action: onKeepViewing) {
+                            Text("Keep Viewing Workout")
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 11)
+                                .foregroundStyle(GymmiTheme.textSecondary)
+                        }
+                    }
+                    .padding(.top, 4)
+                }
+                .padding()
+            }
+            .background(GymmiTheme.background)
+            .navigationTitle("Summary")
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .interactiveDismissDisabled()
+    }
+
+    private func summaryCard(icon: String, label: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(label, systemImage: icon)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(GymmiTheme.bronze)
+            Text(value)
+                .font(.title3.monospacedDigit().bold())
+                .foregroundStyle(GymmiTheme.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .gymmiCard()
+    }
 }
