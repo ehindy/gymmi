@@ -408,6 +408,7 @@ struct WorkoutDetailView: View {
     @EnvironmentObject private var exerciseStore: ExerciseStore
     @EnvironmentObject private var phoneConnectivity: PhoneConnectivityManager
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     @State var workout: Workout
     @State private var showingPicker = false
@@ -416,6 +417,7 @@ struct WorkoutDetailView: View {
     @State private var captionDraft = ""
     @State private var restRemaining = 0
     @State private var restTotal = 90
+    @State private var restEndsAt: Date?
     @State private var now = Date()
     @State private var showDiscardConfirm = false
     @State private var savedAsTemplate = false
@@ -514,13 +516,14 @@ struct WorkoutDetailView: View {
             }
         }
         .onReceive(ticker) { _ in
+            guard workout.finishedAt == nil || restEndsAt != nil else { return }
             now = Date()
-            if restRemaining > 0 {
-                restRemaining -= 1
-                RestCuePlayer.shared.handleRestTick(remaining: restRemaining, preferHebrew: hebrew)
-                if restRemaining == 0 {
-                    GymmiHaptics.success()
-                }
+            updateRestCountdown()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                now = Date()
+                updateRestCountdown()
             }
         }
     }
@@ -601,7 +604,8 @@ struct WorkoutDetailView: View {
             Button("+15") { adjustRest(by: 15) }
                 .font(.caption.bold()).padding(.horizontal, 10).padding(.vertical, 7)
                 .background(GymmiTheme.surfaceElevated).clipShape(Capsule())
-            Button(hebrew ? "דלג" : "Skip") {
+            Button("Skip") {
+                restEndsAt = nil
                 restRemaining = 0
                 NotificationManager.shared.cancelRestEnd()
             }
@@ -611,11 +615,33 @@ struct WorkoutDetailView: View {
         .gymmiCard(elevated: true)
     }
 
+    private func updateRestCountdown() {
+        guard let end = restEndsAt else { return }
+        let updated = max(0, Int(ceil(end.timeIntervalSinceNow)))
+        if updated != restRemaining {
+            restRemaining = updated
+            if updated > 0 {
+                RestCuePlayer.shared.handleRestTick(remaining: updated, preferHebrew: false)
+            } else {
+                restEndsAt = nil
+                GymmiHaptics.success()
+            }
+        }
+    }
+
     private func adjustRest(by delta: Int) {
-        restRemaining = max(0, restRemaining + delta)
-        restTotal = max(restTotal, restRemaining)
-        if workoutStore.restAlarmEnabled && restRemaining > 0 {
-            NotificationManager.shared.scheduleRestEnd(after: restRemaining, hebrew: hebrew)
+        let base = restEndsAt ?? Date()
+        let nextRemaining = max(0, Int(ceil(base.timeIntervalSinceNow)) + delta)
+        restRemaining = nextRemaining
+        if nextRemaining > 0 {
+            restEndsAt = Date().addingTimeInterval(TimeInterval(nextRemaining))
+            restTotal = max(restTotal, nextRemaining)
+            if workoutStore.restAlarmEnabled {
+                NotificationManager.shared.scheduleRestEnd(after: nextRemaining, hebrew: false)
+            }
+        } else {
+            restEndsAt = nil
+            NotificationManager.shared.cancelRestEnd()
         }
     }
 
@@ -623,9 +649,10 @@ struct WorkoutDetailView: View {
         guard seconds > 0 else { return }
         restTotal = seconds
         restRemaining = seconds
+        restEndsAt = Date().addingTimeInterval(TimeInterval(seconds))
         if workoutStore.restAlarmEnabled {
             NotificationManager.shared.requestAuthorization()
-            NotificationManager.shared.scheduleRestEnd(after: seconds, hebrew: hebrew)
+            NotificationManager.shared.scheduleRestEnd(after: seconds, hebrew: false)
         }
     }
 
@@ -1065,13 +1092,15 @@ struct WorkoutDetailView: View {
                 Button {
                     workout.finishedAt = Date()
                     persist()
+                    restEndsAt = nil
                     restRemaining = 0
                     NotificationManager.shared.cancelRestEnd()
                     GymmiHaptics.success()
                     let start = workout.date
                     let end = workout.finishedAt ?? Date()
+                    let kind = workout.kind
                     Task {
-                        _ = await HealthKitManager.shared.saveStrengthWorkout(start: start, end: end)
+                        _ = await HealthKitManager.shared.saveWorkout(kind: kind, start: start, end: end)
                     }
                 } label: {
                     Text(hebrew ? "סיים אימון" : "Finish Workout")

@@ -59,7 +59,7 @@ struct TrendsView: View {
 
     private var dateRangeLabel: String {
         let end = Date()
-        let start = timeframe.cutoffDate ?? (workoutStore.workouts.last?.date ?? Calendar.current.date(byAdding: .day, value: -6, to: end)!)
+        let start = timeframe.cutoffDate ?? (workoutStore.workouts.map(\.date).min() ?? Calendar.current.date(byAdding: .day, value: -6, to: end)!)
         let df = DateFormatter()
         df.dateFormat = "d MMM"
         return "\(df.string(from: start)) - \(df.string(from: end))"

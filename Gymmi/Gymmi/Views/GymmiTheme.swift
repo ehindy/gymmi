@@ -84,9 +84,12 @@ enum GymmiTheme {
 
     static func recoveryAmbientColor(_ fraction: Double) -> Color {
         switch fraction {
-        case 0.75...: return Color(red: 0.08, green: 0.16, blue: 0.09)
-        case 0.45..<0.75: return Color(red: 0.18, green: 0.13, blue: 0.06)
-        default: return Color(red: 0.22, green: 0.08, blue: 0.07)
+        case 0.75...:
+            return dynamic(light: (0xE5, 0xF3, 0xE6), dark: (0x14, 0x29, 0x17))
+        case 0.45..<0.75:
+            return dynamic(light: (0xFB, 0xEF, 0xDD), dark: (0x2E, 0x21, 0x0F))
+        default:
+            return dynamic(light: (0xFA, 0xE3, 0xE1), dark: (0x38, 0x14, 0x12))
         }
     }
 

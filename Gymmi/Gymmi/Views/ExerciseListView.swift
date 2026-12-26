@@ -18,6 +18,8 @@ struct ExerciseListView: View {
     enum SortMode: CaseIterable {
         case popularity, name
     }
+    /// Set true when pushed inside an existing NavigationStack (avoids nested NavigationStacks).
+    var embeddedInNavigationStack: Bool = false
     /// אם מוגדר, בחירת תרגיל קוראת לפונקציה במקום לפתוח פרטים (למשל הוספה לאימון).
     var onSelect: ((Exercise) -> Void)? = nil
 
@@ -50,38 +52,45 @@ struct ExerciseListView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(spacing: 0) {
-                filterRows
-                List(filtered) { exercise in
-                    if let onSelect {
-                        Button { onSelect(exercise) } label: { row(exercise) }
-                            .buttonStyle(.plain)
-                    } else {
-                        NavigationLink { ExerciseDetailView(exercise: exercise) } label: { row(exercise) }
-                    }
-                }
-                .listStyle(.plain)
-                Text(hebrew
-                     ? "\(filtered.count) תרגילים · ל־\(store.videoPaths.count) מתוך \(store.exercises.count) יש וידאו"
-                     : "\(filtered.count) exercises · \(store.videoPaths.count) of \(store.exercises.count) have video")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .padding(.vertical, 6)
+        if embeddedInNavigationStack {
+            listContent
+        } else {
+            NavigationStack {
+                listContent
             }
-            .navigationTitle(hebrew ? "תרגילים" : "Exercises")
-            .searchable(text: $search, prompt: hebrew ? "חיפוש תרגילים" : "Search exercises")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Menu {
-                        Picker(hebrew ? "מיון" : "Sort", selection: $sort) {
-                            Text(hebrew ? "פופולריות" : "Popularity").tag(SortMode.popularity)
-                            Text(hebrew ? "שם" : "Name").tag(SortMode.name)
-                        }
-                        Toggle(hebrew ? "מועדפים בלבד" : "Favorites only", isOn: $favoritesOnly)
-                        Toggle(hebrew ? "הצג מוחרגים" : "Show excluded", isOn: $showExcluded)
-                    } label: {
-                        Image(systemName: "line.3.horizontal.decrease.circle")
+        }
+    }
+
+    private var listContent: some View {
+        let items = filtered
+        return VStack(spacing: 0) {
+            filterRows
+            List(items) { exercise in
+                if let onSelect {
+                    Button { onSelect(exercise) } label: { row(exercise) }
+                        .buttonStyle(.plain)
+                } else {
+                    NavigationLink { ExerciseDetailView(exercise: exercise) } label: { row(exercise) }
+                }
+            }
+            .listStyle(.plain)
+            Text("\(items.count) exercises · \(store.videoPaths.count) of \(store.exercises.count) have video")
+                .font(.caption).foregroundStyle(.secondary)
+                .padding(.vertical, 6)
+        }
+        .navigationTitle("Exercises")
+        .searchable(text: $search, prompt: "Search exercises")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Picker("Sort", selection: $sort) {
+                        Text("Popularity").tag(SortMode.popularity)
+                        Text("Name").tag(SortMode.name)
                     }
+                    Toggle("Favorites only", isOn: $favoritesOnly)
+                    Toggle("Show excluded", isOn: $showExcluded)
+                } label: {
+                    Image(systemName: "line.3.horizontal.decrease.circle")
                 }
             }
         }

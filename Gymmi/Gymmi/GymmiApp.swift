@@ -12,10 +12,10 @@ struct GymmiApp: App {
         _exerciseStore = StateObject(wrappedValue: exercises)
         _workoutStore = StateObject(wrappedValue: workouts)
 
-        // Siri/Shortcuts: observe synchronously so intents act on the
-        // real store and can report the actual outcome.
+        // Siri/Shortcuts: observe on the main queue so intents act on the
+        // real store safely without risking a background MainActor assertion.
         NotificationCenter.default.addObserver(
-            forName: .gymmiShortcut, object: nil, queue: nil
+            forName: .gymmiShortcut, object: nil, queue: .main
         ) { notification in
             guard let raw = notification.userInfo?["action"] as? String,
                   let action = GymmiShortcutAction(rawValue: raw) else { return }

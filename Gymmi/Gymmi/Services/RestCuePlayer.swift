@@ -9,7 +9,7 @@ import AVFoundation
 /// "Get ready" at T-5, and the 3-second countdown beeps at T-3.
 /// No text-to-speech: if a file is missing the cue is skipped.
 @MainActor
-public final class RestCuePlayer: ObservableObject {
+public final class RestCuePlayer: NSObject, ObservableObject {
     public static let shared = RestCuePlayer()
 
     @Published public var isEnabled: Bool {
@@ -22,7 +22,8 @@ public final class RestCuePlayer: ObservableObject {
     private var activePlayer: AVAudioPlayer?
     #endif
 
-    private init() {
+    private override init() {
+        super.init()
         if UserDefaults.standard.object(forKey: Self.defaultsKey) == nil {
             isEnabled = true
         } else {
@@ -69,9 +70,18 @@ public final class RestCuePlayer: ObservableObject {
         guard let url, let player = try? AVAudioPlayer(contentsOf: url) else {
             return nil
         }
+        player.delegate = self
         player.prepareToPlay()
         players[name] = player
         return player
     }
     #endif
 }
+
+#if canImport(AVFoundation)
+extension RestCuePlayer: AVAudioPlayerDelegate {
+    nonisolated public func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+}
+#endif

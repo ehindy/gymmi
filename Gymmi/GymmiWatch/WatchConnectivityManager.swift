@@ -20,6 +20,7 @@ final class WatchConnectivityManager: NSObject, ObservableObject, WCSessionDeleg
 
     func send(_ message: WorkoutMessage) {
         let session = WCSession.default
+        guard session.activationState == .activated else { return }
         let payload = message.encodedDictionary()
         guard !payload.isEmpty else { return }
         if session.isReachable {

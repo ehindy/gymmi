@@ -9,7 +9,7 @@ final class WorkoutStore: ObservableObject {
     @Published var weightUnit: WeightUnit = .kg { didSet { savePrefs() } }
     @Published var distanceUnit: String = "Km" { didSet { savePrefs() } }
     @Published var startWeekOnSunday: Bool = true { didSet { savePrefs() } }
-    @Published var preferHebrew: Bool = true { didSet { savePrefs() } }
+    @Published var preferHebrew: Bool = false { didSet { savePrefs() } }
     @Published var defaultRestSeconds: Int = 90 { didSet { savePrefs() } }
     @Published var weeklyMinutesGoal: Int = 100 { didSet { savePrefs() } }
     @Published var profileDisplayName: String = "Gymmi Athlete" { didSet { savePrefs() } }
@@ -41,7 +41,7 @@ final class WorkoutStore: ObservableObject {
         var weightUnit: WeightUnit = .kg
         var distanceUnit: String = "Km"
         var startWeekOnSunday: Bool = true
-        var preferHebrew: Bool = true
+        var preferHebrew: Bool = false
         var defaultRestSeconds: Int = 90
         var weeklyMinutesGoal: Int = 100
         var profileDisplayName: String = "Gymmi Athlete"
@@ -72,7 +72,7 @@ final class WorkoutStore: ObservableObject {
             weightUnit = try c.decodeIfPresent(WeightUnit.self, forKey: .weightUnit) ?? .kg
             distanceUnit = try c.decodeIfPresent(String.self, forKey: .distanceUnit) ?? "Km"
             startWeekOnSunday = try c.decodeIfPresent(Bool.self, forKey: .startWeekOnSunday) ?? true
-            preferHebrew = try c.decodeIfPresent(Bool.self, forKey: .preferHebrew) ?? true
+            preferHebrew = try c.decodeIfPresent(Bool.self, forKey: .preferHebrew) ?? false
             defaultRestSeconds = try c.decodeIfPresent(Int.self, forKey: .defaultRestSeconds) ?? 90
             weeklyMinutesGoal = try c.decodeIfPresent(Int.self, forKey: .weeklyMinutesGoal) ?? 100
             profileDisplayName = try c.decodeIfPresent(String.self, forKey: .profileDisplayName) ?? "Gymmi Athlete"
@@ -117,6 +117,8 @@ final class WorkoutStore: ObservableObject {
             reminderHour = prefs.reminderHour
             reminderMinute = prefs.reminderMinute
         }
+        // App is English-only; keep the field for legacy prefs compatibility.
+        preferHebrew = false
         GymmiHaptics.enabled = hapticsEnabled
     }
 
@@ -510,16 +512,18 @@ final class WorkoutStore: ObservableObject {
         var streak = 0
         var weekStart = currentWeekInterval.start
 
-        for _ in 0..<104 {
+        for weekOffset in 0..<104 {
             guard let weekEnd = cal.date(byAdding: .day, value: 7, to: weekStart) else { break }
             let hasWorkout = workouts.contains { $0.date >= weekStart && $0.date < weekEnd }
             if hasWorkout {
                 streak += 1
-            } else if streak > 0 {
+            } else if weekOffset == 0 {
+                // Allow skipping only the current week if no workout logged yet this week.
+                if let prev = cal.date(byAdding: .day, value: -7, to: weekStart) {
+                    weekStart = prev
+                    continue
+                }
                 break
-            } else if let prev = cal.date(byAdding: .day, value: -7, to: weekStart) {
-                weekStart = prev
-                continue
             } else {
                 break
             }
@@ -641,15 +645,20 @@ final class WorkoutStore: ObservableObject {
     }
 
     func applyWatchSetCompleted(exerciseSlug: String, reps: Int, setIndex: Int) {
-        let idx = activeWatchWorkoutIndex(startedAt: Date())
+        // Prefer an existing active workout so late-arriving setCompleted events
+        // don't spawn a duplicate open "Watch Workout".
+        guard let idx = workouts.indices
+            .filter({ workouts[$0].finishedAt == nil })
+            .max(by: { workouts[$0].date < workouts[$1].date }) else {
+            return
+        }
         var workout = workouts[idx]
         let eIdx = entryIndex(in: &workout, slug: exerciseSlug)
-        // setIndex is the watch's global completed-set count; map it onto
-        // this exercise's sets, appending when the phone has fewer.
-        let target = max(0, min(setIndex - 1, workout.entries[eIdx].sets.count))
-        if target < workout.entries[eIdx].sets.count {
-            workout.entries[eIdx].sets[target].reps = reps
-            workout.entries[eIdx].sets[target].completed = true
+        // setIndex from the watch is a global counter across all exercises, so
+        // mark the first uncompleted set of this exercise instead of indexing by setIndex.
+        if let uncompleted = workout.entries[eIdx].sets.firstIndex(where: { !$0.completed }) {
+            workout.entries[eIdx].sets[uncompleted].reps = reps
+            workout.entries[eIdx].sets[uncompleted].completed = true
         } else {
             workout.entries[eIdx].sets.append(WorkoutSet(reps: reps, completed: true))
         }
@@ -679,15 +688,24 @@ final class WorkoutStore: ObservableObject {
     /// Imports a workouts export (.xlsx). Skips workouts already in
     /// the log (same start time + title) so re-importing is safe.
     /// Returns (imported, skipped, setsImported).
-    func importWorkoutXLSX(_ data: Data, exerciseSlugByName: [String: String]) throws -> (imported: Int, skipped: Int, sets: Int) {
+    func importWorkoutXLSX(
+        _ data: Data,
+        exerciseSlugByName: [String: String],
+        volumeMultiplierBySlug: [String: Double] = [:]
+    ) throws -> (imported: Int, skipped: Int, sets: Int) {
         let parsed = try WorkoutImport.parse(data: data, exerciseSlugByName: exerciseSlugByName)
         let existing = Set(workouts.map { "\($0.date.timeIntervalSince1970)|\($0.title)" })
         var imported: [Workout] = []
         var skipped = 0
-        for workout in parsed {
+        for var workout in parsed {
             if existing.contains("\(workout.date.timeIntervalSince1970)|\(workout.title)") {
                 skipped += 1
             } else {
+                for idx in workout.entries.indices {
+                    if let mult = volumeMultiplierBySlug[workout.entries[idx].exerciseSlug] {
+                        workout.entries[idx].volumeMultiplier = mult
+                    }
+                }
                 imported.append(workout)
             }
         }
@@ -713,40 +731,58 @@ final class WorkoutStore: ObservableObject {
     }
 
     @discardableResult
-    func importCSV(_ csvString: String) -> Int {
+    func importCSV(
+        _ csvString: String,
+        exerciseSlugByName: [String: String] = [:],
+        volumeMultiplierBySlug: [String: Double] = [:]
+    ) -> Int {
         let lines = csvString
             .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
             .split(separator: "\n", omittingEmptySubsequences: true)
             .map(String.init)
         guard lines.count >= 2 else { return 0 }
-        let headers = lines[0].split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        let headers = Self.parseCSVRow(lines[0]).map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
         func idx(_ names: [String]) -> Int? { names.compactMap { n in headers.firstIndex { $0 == n || $0.contains(n) } }.first }
         let dateIdx = idx(["date", "started", "time"])
         let titleIdx = idx(["workout", "title", "routine"])
         let exIdx = idx(["exercise", "name"])
         let repsIdx = idx(["reps"])
         let weightIdx = idx(["weight", "load"])
+        let unitIdx = idx(["unit"])
+        let completedIdx = idx(["completed"])
         guard let exIdx else { return 0 }
 
         var byKey: [String: Workout] = [:]
         let iso = ISO8601DateFormatter()
         for line in lines.dropFirst() {
-            let cols = line.split(separator: ",", omittingEmptySubsequences: false).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \"")) }
+            let cols = Self.parseCSVRow(line).map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             guard exIdx < cols.count, !cols[exIdx].isEmpty else { continue }
             let d = (dateIdx.flatMap { $0 < cols.count ? iso.date(from: cols[$0]) : nil }) ?? Date()
             let title = (titleIdx.flatMap { $0 < cols.count ? cols[$0] : nil }) ?? "Imported Workout"
             let key = "\(Calendar.current.startOfDay(for: d))|\(title)"
             let exName = cols[exIdx]
             let reps = Int(repsIdx.flatMap { $0 < cols.count ? cols[$0] : nil } ?? "0") ?? 0
-            let weight = Double(weightIdx.flatMap { $0 < cols.count ? cols[$0] : nil } ?? "0") ?? 0
+            let rawWeight = Double(weightIdx.flatMap { $0 < cols.count ? cols[$0] : nil } ?? "0") ?? 0
+            let unit = (unitIdx.flatMap { $0 < cols.count ? cols[$0].lowercased() : nil }) ?? "kg"
+            let weightKg = (unit == "lb" || unit == "lbs") ? rawWeight / 2.20462 : rawWeight
+            let completed: Bool
+            if let completedIdx, completedIdx < cols.count, !cols[completedIdx].isEmpty {
+                completed = ["true", "1", "yes"].contains(cols[completedIdx].lowercased())
+            } else {
+                completed = true
+            }
 
+            let resolvedSlug = exerciseSlugByName[exName.lowercased()]
+                ?? exName.lowercased().replacingOccurrences(of: " ", with: "_")
             var w = byKey[key] ?? Workout(title: title.isEmpty ? "Imported Workout" : title, date: d, finishedAt: d.addingTimeInterval(3600))
-            let newSet = WorkoutSet(weightKg: weight, reps: reps, completed: true)
+            let newSet = WorkoutSet(weightKg: weightKg, reps: reps, completed: completed)
             if let eIdx = w.entries.firstIndex(where: { $0.exerciseName == exName }) {
                 w.entries[eIdx].sets.append(newSet)
             } else {
-                w.entries.append(WorkoutEntry(exerciseSlug: exName.lowercased().replacingOccurrences(of: " ", with: "_"), exerciseName: exName, sets: [newSet]))
+                var entry = WorkoutEntry(exerciseSlug: resolvedSlug, exerciseName: exName, sets: [newSet])
+                entry.volumeMultiplier = volumeMultiplierBySlug[resolvedSlug]
+                w.entries.append(entry)
             }
             byKey[key] = w
         }
@@ -754,5 +790,32 @@ final class WorkoutStore: ObservableObject {
         workouts.append(contentsOf: imported)
         workouts.sort { $0.date > $1.date }
         return imported.count
+    }
+
+    private static func parseCSVRow(_ line: String) -> [String] {
+        var fields: [String] = []
+        var current = ""
+        var inQuotes = false
+        let chars = Array(line)
+        var i = 0
+        while i < chars.count {
+            let ch = chars[i]
+            if ch == "\"" {
+                if inQuotes && i + 1 < chars.count && chars[i + 1] == "\"" {
+                    current.append("\"")
+                    i += 1
+                } else {
+                    inQuotes.toggle()
+                }
+            } else if ch == "," && !inQuotes {
+                fields.append(current)
+                current = ""
+            } else {
+                current.append(ch)
+            }
+            i += 1
+        }
+        fields.append(current)
+        return fields
     }
 }

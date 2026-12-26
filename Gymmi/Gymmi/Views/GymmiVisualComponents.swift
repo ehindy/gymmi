@@ -238,15 +238,20 @@ struct ExerciseThumbnailView: View {
     let slug: String
     var size: CGFloat = 52
 
-    private static var cache: [String: UIImage] = [:]
+    private static let cache: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>()
+        c.countLimit = 180
+        return c
+    }()
 
     private var image: UIImage? {
-        if let cached = Self.cache[slug] { return cached }
+        let key = slug as NSString
+        if let cached = Self.cache.object(forKey: key) { return cached }
         guard let path = Bundle.main.path(
             forResource: "\(slug)-thumbnail", ofType: "jpg",
             inDirectory: "Thumbnails"),
               let loaded = UIImage(contentsOfFile: path) else { return nil }
-        Self.cache[slug] = loaded
+        Self.cache.setObject(loaded, forKey: key)
         return loaded
     }
 

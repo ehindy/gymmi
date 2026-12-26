@@ -105,18 +105,24 @@ final class CoreMLRepCounter: RepCountingEngine {
     private let minSamples = 100           // start after 2 s (front zero-pad)
     private var samplesSinceInference = 0
     private var totalSamples = 0
+    private let stateLock = NSLock()
+    private var generation = 0
     private var lastConsideredSampleIndex = -1
     private var lastRepSampleIndex = -1000
     private var inferenceInFlight = false
     /// Exercise label index fed to exInput: plain class index 0...195
     /// in the shared 196-class space (detected class when known).
-    var exerciseLabelIndex: Int = 0 {
-        didSet { exerciseLabelIndex = min(195, max(0, exerciseLabelIndex)) }
+    private var _exerciseLabelIndex: Int = 0
+    var exerciseLabelIndex: Int {
+        get {
+            stateLock.lock(); defer { stateLock.unlock() }
+            return _exerciseLabelIndex
+        }
+        set {
+            stateLock.lock(); defer { stateLock.unlock() }
+            _exerciseLabelIndex = min(195, max(0, newValue))
+        }
     }
-    /// Argmax of the detection head's per-exercise logits (channels
-    /// 3..<199), averaged over bins. Diagnostic only — the ordered
-    /// 196-class label mapping was not recoverable.
-    private(set) var lastDetectionHeadClass: Int? = nil
     /// Last rep-midpoint probability peak, for on-watch diagnostics.
     private(set) var lastPeakProbability: Double = 0
     private(set) var inferenceCount = 0
@@ -135,6 +141,8 @@ final class CoreMLRepCounter: RepCountingEngine {
     }
 
     func reset() {
+        stateLock.lock()
+        generation += 1
         window.removeAll()
         samplesSinceInference = 0
         totalSamples = 0
@@ -142,6 +150,7 @@ final class CoreMLRepCounter: RepCountingEngine {
         lastRepSampleIndex = -1000
         lastPeakProbability = 0
         inferenceCount = 0
+        stateLock.unlock()
         fallback.reset()
     }
 
@@ -150,23 +159,37 @@ final class CoreMLRepCounter: RepCountingEngine {
             fallback.process(sample)
             return
         }
+        stateLock.lock()
         window.append(sample)
         if window.count > windowSize { window.removeFirst(window.count - windowSize) }
         totalSamples += 1
         samplesSinceInference += 1
-        guard window.count >= minSamples, samplesSinceInference >= stride, !inferenceInFlight else { return }
+        guard window.count >= minSamples, samplesSinceInference >= stride, !inferenceInFlight else {
+            stateLock.unlock()
+            return
+        }
         samplesSinceInference = 0
         inferenceInFlight = true
         let snapshot = window
         let total = totalSamples
-        let label = exerciseLabelIndex
+        let label = _exerciseLabelIndex
+        let runGeneration = generation
+        stateLock.unlock()
         inferenceQueue.async { [weak self] in
-            self?.runInference(model: model, samples: snapshot, totalSamples: total, label: label)
-            self?.inferenceInFlight = false
+            self?.runInference(
+                model: model, samples: snapshot, totalSamples: total,
+                label: label, runGeneration: runGeneration)
+            guard let self else { return }
+            self.stateLock.lock()
+            self.inferenceInFlight = false
+            self.stateLock.unlock()
         }
     }
 
-    private func runInference(model: MLModel, samples: [MotionSample], totalSamples total: Int, label: Int) {
+    private func runInference(
+        model: MLModel, samples: [MotionSample], totalSamples total: Int,
+        label: Int, runGeneration: Int
+    ) {
         guard let motionInput = try? MLMultiArray(shape: [1, NSNumber(value: windowSize), 12], dataType: .float32),
               let exInput = try? MLMultiArray(shape: [1, 1], dataType: .float32) else { return }
         // Front zero-pad: real samples occupy the tail of the 3000 window.
@@ -188,7 +211,6 @@ final class CoreMLRepCounter: RepCountingEngine {
               let output = try? model.prediction(from: provider),
               let detection = output.featureValue(for: "repDetectionOutput")?.multiArrayValue,
               detection.shape.count == 3 else { return }
-        inferenceCount += 1
         let bins = detection.shape[1].intValue          // 150
         let channels = detection.shape[2].intValue      // 199 = 3 + 196
         guard bins > 2, channels == 199 else { return }
@@ -199,15 +221,15 @@ final class CoreMLRepCounter: RepCountingEngine {
             let logit = detection[[0, NSNumber(value: bin), 0]].doubleValue
             return 1.0 / (1.0 + exp(-logit))
         }
-        // Per-exercise logits live in channels 3..<199 (196 classes).
-        var classSums = [Double](repeating: 0, count: 196)
-        for bin in 0..<bins {
-            for cls in 0..<196 {
-                classSums[cls] += detection[[0, NSNumber(value: bin), NSNumber(value: cls + 3)]].doubleValue
-            }
+        // Discard stale results if reset() was called while inference was running.
+        stateLock.lock()
+        guard runGeneration == generation else {
+            stateLock.unlock()
+            return
         }
-        lastDetectionHeadClass = classSums.indices.max { classSums[$0] < classSums[$1] }
+        inferenceCount += 1
         var peak = 0.0
+        var detectedReps = 0
         for bin in 1..<(bins - 1) {
             let p = probability(bin)
             peak = max(peak, p)
@@ -219,9 +241,13 @@ final class CoreMLRepCounter: RepCountingEngine {
                   p > 0.5, p >= probability(bin - 1), p >= probability(bin + 1),
                   sampleIndex - lastRepSampleIndex >= 23 else { continue }  // ~0.46 s refractory
             lastRepSampleIndex = sampleIndex
-            onRep?()
+            detectedReps += 1
         }
         lastPeakProbability = peak
         lastConsideredSampleIndex = max(lastConsideredSampleIndex, total - 10)
+        stateLock.unlock()
+        for _ in 0..<detectedReps {
+            onRep?()
+        }
     }
 }

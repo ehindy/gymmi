@@ -34,6 +34,8 @@ final class WorkoutManager: NSObject, ObservableObject {
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     private var startDate: Date?
+    private var pausedAt: Date?
+    private var accumulatedPausedSeconds: TimeInterval = 0
     private var metricsTimer: Timer?
     private var sampleCounter = 0
 
@@ -94,6 +96,8 @@ final class WorkoutManager: NSObject, ObservableObject {
         heartRateBPM = 0
         activeEnergyKcal = 0
         elapsedSeconds = 0
+        pausedAt = nil
+        accumulatedPausedSeconds = 0
         repEngine.reset()
         motionManager.resetBuffer()
 
@@ -131,11 +135,18 @@ final class WorkoutManager: NSObject, ObservableObject {
     }
 
     func pause() {
+        guard !isPaused else { return }
         session?.pause()
+        pausedAt = Date()
         isPaused = true
     }
 
     func resume() {
+        guard isPaused else { return }
+        if let pausedAt {
+            accumulatedPausedSeconds += Date().timeIntervalSince(pausedAt)
+            self.pausedAt = nil
+        }
         session?.resume()
         isPaused = false
     }
@@ -182,7 +193,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         metricsTimer?.invalidate()
         metricsTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             guard let self, self.isRunning, !self.isPaused, let start = self.startDate else { return }
-            self.elapsedSeconds = Date().timeIntervalSince(start)
+            self.elapsedSeconds = max(0, Date().timeIntervalSince(start) - self.accumulatedPausedSeconds)
             self.streamMetrics()
         }
     }

@@ -113,7 +113,9 @@ enum WorkoutGenerator {
             var sets: [WorkoutSet] = []
             if options.includeWarmupSet && index == 0 && exercise.isRepsPrimary {
                 var warmup = workoutStore.prefillSet(for: exercise)
-                warmup.weightKg = (warmup.weightKg * 0.5 / 2.5).rounded() * 2.5
+                if warmup.weightKg > 0 {
+                    warmup.weightKg = (warmup.weightKg * 0.5 / 2.5).rounded() * 2.5
+                }
                 warmup.reps = 12
                 warmup.kind = .warmup
                 sets.append(warmup)

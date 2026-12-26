@@ -105,7 +105,7 @@ struct ProfileView: View {
                 Divider().overlay(GymmiTheme.border)
                 NavigationLink { TemplatesListView() } label: { row(icon: "list.clipboard.fill", title: workoutStore.preferHebrew ? "תבניות" : "Templates") }
                 Divider().overlay(GymmiTheme.border)
-                NavigationLink { ExerciseListView() } label: { row(icon: "magnifyingglass", title: workoutStore.preferHebrew ? "ספריית תרגילים" : "Exercises") }
+                NavigationLink { ExerciseListView(embeddedInNavigationStack: true) } label: { row(icon: "magnifyingglass", title: "Exercises") }
             }
             .background(GymmiTheme.surface)
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -185,11 +185,10 @@ struct SettingsSheetView: View {
 
                 Section(workoutStore.preferHebrew ? "התאמה אישית" : "Personalize") {
                     Stepper(
-                        workoutStore.preferHebrew ? "יעד שבועי: \(workoutStore.weeklyMinutesGoal) דק׳" : "Weekly Goal: \(workoutStore.weeklyMinutesGoal) min",
+                        "Weekly Goal: \(workoutStore.weeklyMinutesGoal) min",
                         value: $workoutStore.weeklyMinutesGoal, in: 30...600, step: 10
                     )
-                    Toggle(workoutStore.preferHebrew ? "שפה: עברית (RTL)" : "Language: Hebrew (RTL)", isOn: $workoutStore.preferHebrew)
-                    Picker(workoutStore.preferHebrew ? "תחילת שבוע" : "Start Week On", selection: $workoutStore.startWeekOnSunday) {
+                    Picker("Start Week On", selection: $workoutStore.startWeekOnSunday) {
                         Text(workoutStore.preferHebrew ? "ראשון" : "Sunday").tag(true)
                         Text(workoutStore.preferHebrew ? "שני" : "Monday").tag(false)
                     }
@@ -303,29 +302,38 @@ struct SettingsSheetView: View {
                           allowedContentTypes: [.commaSeparatedText, .plainText, .spreadsheet,
                                                 UTType(filenameExtension: "xlsx")].compactMap { $0 },
                           allowsMultipleSelection: false) { result in
-                guard case .success(let urls) = result, let url = urls.first else { return }
+                guard case .success(let urls) = result else {
+                    if case .failure(let error) = result {
+                        importMessage = error.localizedDescription
+                    }
+                    return
+                }
+                guard let url = urls.first else { return }
                 let accessed = url.startAccessingSecurityScopedResource()
                 defer { if accessed { url.stopAccessingSecurityScopedResource() } }
                 guard let data = try? Data(contentsOf: url) else {
-                    importMessage = workoutStore.preferHebrew ? "לא הצלחתי לקרוא את הקובץ." : "Could not read the file."
+                    importMessage = "Could not read the file."
                     return
                 }
+                let slugByName = Dictionary(
+                    exerciseStore.exercises.map { ($0.name.lowercased(), $0.slug) },
+                    uniquingKeysWith: { first, _ in first })
+                let multBySlug = Dictionary(
+                    exerciseStore.exercises.map { ($0.slug, $0.doubleWeightMultiplier) },
+                    uniquingKeysWith: { first, _ in first })
                 let isXLSX = url.pathExtension.lowercased() == "xlsx" || data.starts(with: [0x50, 0x4B])
                 if isXLSX {
-                    let slugByName = Dictionary(
-                        exerciseStore.exercises.map { ($0.name.lowercased(), $0.slug) },
-                        uniquingKeysWith: { first, _ in first })
                     do {
-                        let result = try workoutStore.importWorkoutXLSX(data, exerciseSlugByName: slugByName)
-                        importMessage = workoutStore.preferHebrew
-                            ? "יובאו \(result.imported) אימונים (\(result.sets) סטים). דולגו \(result.skipped) שכבר היו ביומן."
-                            : "Imported \(result.imported) workouts (\(result.sets) sets). Skipped \(result.skipped) already in the log."
+                        let result = try workoutStore.importWorkoutXLSX(
+                            data, exerciseSlugByName: slugByName, volumeMultiplierBySlug: multBySlug)
+                        importMessage = "Imported \(result.imported) workouts (\(result.sets) sets). Skipped \(result.skipped) already in the log."
                     } catch {
                         importMessage = error.localizedDescription
                     }
                 } else if let content = String(data: data, encoding: .utf8) {
-                    let count = workoutStore.importCSV(content)
-                    importMessage = workoutStore.preferHebrew ? "יובאו \(count) אימונים." : "Imported \(count) workouts."
+                    let count = workoutStore.importCSV(
+                        content, exerciseSlugByName: slugByName, volumeMultiplierBySlug: multBySlug)
+                    importMessage = "Imported \(count) workouts."
                 }
             }
         }
@@ -441,7 +449,8 @@ struct TemplatesListView: View {
                 }
             }
             .onDelete { offsets in
-                for i in offsets { workoutStore.deleteTemplate(id: workoutStore.templates[i].id) }
+                let ids = offsets.map { workoutStore.templates[$0].id }
+                for id in ids { workoutStore.deleteTemplate(id: id) }
             }
         }
         .scrollContentBackground(.hidden)
@@ -532,11 +541,15 @@ struct TemplateEditorView: View {
                                 value: $item.targetSets, in: 1...10)
                             if item.targetSeconds != nil {
                                 Stepper(
-                                    (hebrew ? "שניות: " : "Seconds: ") + "\(item.targetSeconds ?? 45)",
+                                    "Seconds: \(item.targetSeconds ?? 45)",
                                     value: secondsBinding($item), in: 5...600, step: 5)
+                            } else if item.targetDistanceMeters != nil {
+                                Stepper(
+                                    "Distance: \(Int(item.targetDistanceMeters ?? 40)) m",
+                                    value: distanceBinding($item), in: 5...50000, step: 10)
                             } else {
                                 Stepper(
-                                    (hebrew ? "חזרות: " : "Reps: ") + "\(item.targetReps)",
+                                    "Reps: \(item.targetReps)",
                                     value: $item.targetReps, in: 1...100)
                             }
                         }
@@ -586,5 +599,11 @@ struct TemplateEditorView: View {
         Binding(
             get: { item.wrappedValue.targetSeconds ?? 45 },
             set: { item.wrappedValue.targetSeconds = $0 })
+    }
+
+    private func distanceBinding(_ item: Binding<WorkoutTemplateItem>) -> Binding<Double> {
+        Binding(
+            get: { item.wrappedValue.targetDistanceMeters ?? 40 },
+            set: { item.wrappedValue.targetDistanceMeters = $0 })
     }
 }

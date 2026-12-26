@@ -73,7 +73,5 @@
 	<string>Gymmi uses motion data to improve auto-detection of exercises.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Gymmi uses your microphone when you record workout videos.</string>
-	<key>NSUserTrackingUsageDescription</key>
-	<string>Gymmi uses this data to personalize your fitness journey.</string>
 </dict>
 </plist>

@@ -114,24 +114,26 @@ struct WatchContentView: View {
 
     // MARK: Exercise picker (plan from iPhone, or built-in starters)
     private var exercisePicker: some View {
-        List(connectivity.plan) { exercise in
-            Button {
-                if workout.isRunning {
-                    workout.selectExercise(exercise)
-                } else {
-                    workout.start(exercise: exercise)
-                }
-                showingExercisePicker = false
-            } label: {
-                VStack(alignment: .leading) {
-                    Text(exercise.name).font(.body)
-                    if let muscle = exercise.primaryMuscle {
-                        Text(muscle).font(.caption2).foregroundStyle(.secondary)
+        NavigationStack {
+            List(connectivity.plan) { exercise in
+                Button {
+                    if workout.isRunning {
+                        workout.selectExercise(exercise)
+                    } else {
+                        workout.start(exercise: exercise)
+                    }
+                    showingExercisePicker = false
+                } label: {
+                    VStack(alignment: .leading) {
+                        Text(exercise.name).font(.body)
+                        if let muscle = exercise.primaryMuscle {
+                            Text(muscle).font(.caption2).foregroundStyle(.secondary)
+                        }
                     }
                 }
             }
+            .navigationTitle("Exercise")
         }
-        .navigationTitle("Exercise")
     }
 
     private func timeString(_ seconds: Double) -> String {

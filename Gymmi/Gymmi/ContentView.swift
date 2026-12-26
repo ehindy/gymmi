@@ -5,7 +5,7 @@ struct ContentView: View {
 
     var body: some View {
         tabContent
-            .environment(\.layoutDirection, workoutStore.preferHebrew ? .rightToLeft : .leftToRight)
+            .environment(\.layoutDirection, .leftToRight)
             .tint(GymmiTheme.accent)
     }
 
@@ -24,17 +24,17 @@ struct ContentView: View {
         TabView {
             WorkoutView()
                 .tabItem {
-                    Label(workoutStore.preferHebrew ? "אימון" : "Workout", systemImage: "dumbbell.fill")
+                    Label("Workout", systemImage: "dumbbell.fill")
                 }
 
             TrendsView()
                 .tabItem {
-                    Label(workoutStore.preferHebrew ? "טרנדים" : "Trends", systemImage: "chart.bar.fill")
+                    Label("Trends", systemImage: "chart.bar.fill")
                 }
 
             ProfileView()
                 .tabItem {
-                    Label(workoutStore.preferHebrew ? "חשבון" : "Account", systemImage: "person.crop.circle.fill")
+                    Label("Account", systemImage: "person.crop.circle.fill")
                 }
         }
     }

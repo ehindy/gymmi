@@ -51,8 +51,16 @@ final class MotionManager: ObservableObject {
     /// Called on the motion queue for every sample.
     var onSample: ((MotionSample) -> Void)?
 
+    private var streamingFlag = false
+
     func start() {
-        guard motionManager.isDeviceMotionAvailable, !isStreaming else { return }
+        lock.lock()
+        guard motionManager.isDeviceMotionAvailable, !streamingFlag else {
+            lock.unlock()
+            return
+        }
+        streamingFlag = true
+        lock.unlock()
         queue.maxConcurrentOperationCount = 1
         motionManager.deviceMotionUpdateInterval = 1.0 / Self.sampleRateHz
         // .xArbitraryZVertical: attitude relative to gravity, yaw arbitrary —
@@ -86,6 +94,9 @@ final class MotionManager: ObservableObject {
     }
 
     func stop() {
+        lock.lock()
+        streamingFlag = false
+        lock.unlock()
         motionManager.stopDeviceMotionUpdates()
         altimeter.stopRelativeAltitudeUpdates()
         DispatchQueue.main.async { self.isStreaming = false }
