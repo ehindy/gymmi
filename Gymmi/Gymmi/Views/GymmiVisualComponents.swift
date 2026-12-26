@@ -106,73 +106,301 @@ struct MuscleSilhouetteCard: View {
     let trainedMuscles: [GymmiMuscleGroup]
     let preferHebrew: Bool
 
-    private func muscleColor(_ group: GymmiMuscleGroup) -> Color {
-        trainedMuscles.contains(group) ? GymmiTheme.brandBlue.opacity(0.85) : GymmiTheme.textPrimary.opacity(0.12)
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 8) {
+                Text("Primary Muscles")
+                    .font(.subheadline.bold())
+                    .foregroundStyle(GymmiTheme.textPrimary)
+                Spacer()
+                if !trainedMuscles.isEmpty {
+                    Text("\(trainedMuscles.count)")
+                        .font(.caption.bold())
+                        .foregroundStyle(GymmiTheme.bronze)
+                }
+            }
+
+            if !trainedMuscles.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(trainedMuscles, id: \.self) { muscle in
+                            Text(muscle.displayName)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(GymmiTheme.textPrimary)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 5)
+                                .background(GymmiTheme.bronze.opacity(0.22))
+                                .clipShape(Capsule())
+                        }
+                    }
+                }
+            }
+
+            HStack(spacing: 16) {
+                AnatomicalMannequinView(isFront: true, trained: Set(trainedMuscles))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 290)
+                AnatomicalMannequinView(isFront: false, trained: Set(trainedMuscles))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 290)
+            }
+        }
+        .gymmiCard()
+    }
+}
+
+/// Clean vector anatomical mannequin (front & back) with muscle group outlines.
+struct AnatomicalMannequinView: View {
+    let isFront: Bool
+    let trained: Set<GymmiMuscleGroup>
+
+    private func drawMuscle(_ context: inout GraphicsContext, path: Path, group: GymmiMuscleGroup) {
+        let isHit = trained.contains(group)
+        if isHit {
+            context.fill(path, with: .color(GymmiTheme.bronze.opacity(0.62)))
+        } else {
+            context.fill(path, with: .color(GymmiTheme.textPrimary.opacity(0.03)))
+        }
+        context.stroke(path, with: .color(GymmiTheme.textPrimary.opacity(isHit ? 0.80 : 0.42)), lineWidth: isHit ? 1.3 : 1.0)
+    }
+
+    private func drawOutline(_ context: inout GraphicsContext, path: Path) {
+        context.fill(path, with: .color(GymmiTheme.textPrimary.opacity(0.025)))
+        context.stroke(path, with: .color(GymmiTheme.textPrimary.opacity(0.42)), lineWidth: 1.0)
+    }
+
+    /// Maps normalized coordinates (0..100 x 0..240) to the Canvas rect.
+    private func scaled(_ path: Path, in size: CGSize) -> Path {
+        let scale = min(size.width / 100.0, size.height / 240.0)
+        let dx = (size.width - 100.0 * scale) / 2.0
+        let dy = (size.height - 240.0 * scale) / 2.0
+        let transform = CGAffineTransform(translationX: dx, y: dy).scaledBy(x: scale, y: scale)
+        return path.applying(transform)
+    }
+
+    private func mirrored(_ path: Path) -> Path {
+        let flip = CGAffineTransform(translationX: 100, y: 0).scaledBy(x: -1, y: 1)
+        return path.applying(flip)
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(preferHebrew ? "שרירים עיקריים" : "Primary")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(GymmiTheme.textPrimary)
-                ForEach(trainedMuscles.isEmpty ? [.core, .quads] : trainedMuscles, id: \.self) { muscle in
-                    Text(preferHebrew ? muscle.hebrewName : muscle.displayName)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(GymmiTheme.textPrimary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(GymmiTheme.textPrimary.opacity(0.09))
-                        .clipShape(Capsule())
-                }
-            }
-            .frame(minWidth: 96, alignment: .leading)
+        Canvas { context, size in
+            // Head
+            let head = Path(ellipseIn: CGRect(x: 41, y: 6, width: 18, height: 22))
+            drawOutline(&context, path: scaled(head, in: size))
 
-            Spacer(minLength: 4)
+            // Neck
+            var neck = Path()
+            neck.move(to: CGPoint(x: 45, y: 27))
+            neck.addLine(to: CGPoint(x: 55, y: 27))
+            neck.addLine(to: CGPoint(x: 57, y: 36))
+            neck.addLine(to: CGPoint(x: 43, y: 36))
+            neck.closeSubpath()
+            drawOutline(&context, path: scaled(neck, in: size))
 
-            HStack(spacing: 18) {
-                VStack(spacing: 4) {
-                    Circle().fill(GymmiTheme.textPrimary.opacity(0.14)).frame(width: 24, height: 26)
-                    HStack(spacing: 3) {
-                        Capsule().fill(muscleColor(.shoulders)).frame(width: 11, height: 22)
-                        VStack(spacing: 3) {
-                            RoundedRectangle(cornerRadius: 6).fill(muscleColor(.chest)).frame(width: 40, height: 22)
-                            RoundedRectangle(cornerRadius: 5).fill(muscleColor(.core)).frame(width: 30, height: 32)
-                        }
-                        Capsule().fill(muscleColor(.shoulders)).frame(width: 11, height: 22)
-                    }
-                    HStack(spacing: 5) {
-                        Capsule().fill(muscleColor(.quads)).frame(width: 16, height: 48)
-                        Capsule().fill(muscleColor(.quads)).frame(width: 16, height: 48)
-                    }
-                    HStack(spacing: 6) {
-                        Capsule().fill(muscleColor(.tibialis)).frame(width: 12, height: 38)
-                        Capsule().fill(muscleColor(.tibialis)).frame(width: 12, height: 38)
-                    }
-                }
-                VStack(spacing: 4) {
-                    Circle().fill(GymmiTheme.textPrimary.opacity(0.14)).frame(width: 24, height: 26)
-                    HStack(spacing: 3) {
-                        Capsule().fill(muscleColor(.triceps)).frame(width: 11, height: 24)
-                        VStack(spacing: 3) {
-                            RoundedRectangle(cornerRadius: 8).fill(muscleColor(.back)).frame(width: 40, height: 36)
-                            RoundedRectangle(cornerRadius: 6).fill(muscleColor(.glutes)).frame(width: 38, height: 20)
-                        }
-                        Capsule().fill(muscleColor(.triceps)).frame(width: 11, height: 24)
-                    }
-                    HStack(spacing: 5) {
-                        Capsule().fill(muscleColor(.hamstrings)).frame(width: 16, height: 48)
-                        Capsule().fill(muscleColor(.hamstrings)).frame(width: 16, height: 48)
-                    }
-                    HStack(spacing: 6) {
-                        Capsule().fill(muscleColor(.calves)).frame(width: 12, height: 38)
-                        Capsule().fill(muscleColor(.calves)).frame(width: 12, height: 38)
-                    }
-                }
+            if isFront {
+                drawFront(&context, in: size)
+            } else {
+                drawBack(&context, in: size)
             }
-            .frame(maxWidth: .infinity)
         }
-        .gymmiCard()
+    }
+
+    private func drawFront(_ context: inout GraphicsContext, in size: CGSize) {
+        // Chest (left + right pecs)
+        var pec = Path()
+        pec.move(to: CGPoint(x: 49.5, y: 40))
+        pec.addLine(to: CGPoint(x: 34, y: 38))
+        pec.addQuadCurve(to: CGPoint(x: 32, y: 54), control: CGPoint(x: 30, y: 46))
+        pec.addQuadCurve(to: CGPoint(x: 49.5, y: 56), control: CGPoint(x: 42, y: 58))
+        pec.closeSubpath()
+        drawMuscle(&context, path: scaled(pec, in: size), group: .chest)
+        drawMuscle(&context, path: scaled(mirrored(pec), in: size), group: .chest)
+
+        // Shoulders (delts)
+        var delt = Path()
+        delt.move(to: CGPoint(x: 34, y: 38))
+        delt.addQuadCurve(to: CGPoint(x: 24, y: 49), control: CGPoint(x: 25, y: 40))
+        delt.addLine(to: CGPoint(x: 26, y: 59))
+        delt.addQuadCurve(to: CGPoint(x: 32, y: 53), control: CGPoint(x: 32, y: 55))
+        delt.closeSubpath()
+        drawMuscle(&context, path: scaled(delt, in: size), group: .shoulders)
+        drawMuscle(&context, path: scaled(mirrored(delt), in: size), group: .shoulders)
+
+        // Biceps
+        var bicep = Path()
+        bicep.move(to: CGPoint(x: 25, y: 59))
+        bicep.addLine(to: CGPoint(x: 31, y: 55))
+        bicep.addQuadCurve(to: CGPoint(x: 27, y: 79), control: CGPoint(x: 32, y: 68))
+        bicep.addLine(to: CGPoint(x: 22, y: 78))
+        bicep.addQuadCurve(to: CGPoint(x: 25, y: 59), control: CGPoint(x: 21, y: 68))
+        bicep.closeSubpath()
+        drawMuscle(&context, path: scaled(bicep, in: size), group: .biceps)
+        drawMuscle(&context, path: scaled(mirrored(bicep), in: size), group: .biceps)
+
+        // Forearms
+        var forearm = Path()
+        forearm.move(to: CGPoint(x: 22, y: 79))
+        forearm.addLine(to: CGPoint(x: 27, y: 80))
+        forearm.addLine(to: CGPoint(x: 20, y: 108))
+        forearm.addLine(to: CGPoint(x: 15, y: 107))
+        forearm.closeSubpath()
+        drawOutline(&context, path: scaled(forearm, in: size))
+        drawOutline(&context, path: scaled(mirrored(forearm), in: size))
+
+        // Hands
+        let hand = Path(ellipseIn: CGRect(x: 12, y: 107, width: 8, height: 12))
+        drawOutline(&context, path: scaled(hand, in: size))
+        drawOutline(&context, path: scaled(mirrored(hand), in: size))
+
+        // Core / Abs (oblique shell + 6-pack blocks)
+        var coreOutline = Path()
+        coreOutline.move(to: CGPoint(x: 34, y: 56))
+        coreOutline.addLine(to: CGPoint(x: 66, y: 56))
+        coreOutline.addLine(to: CGPoint(x: 64, y: 94))
+        coreOutline.addLine(to: CGPoint(x: 50, y: 102))
+        coreOutline.addLine(to: CGPoint(x: 36, y: 94))
+        coreOutline.closeSubpath()
+        drawMuscle(&context, path: scaled(coreOutline, in: size), group: .core)
+
+        for row in 0..<3 {
+            let y = 59.0 + Double(row) * 11.0
+            let abL = Path(roundedRect: CGRect(x: 43, y: y, width: 6, height: 9), cornerRadius: 2)
+            let abR = Path(roundedRect: CGRect(x: 51, y: y, width: 6, height: 9), cornerRadius: 2)
+            drawMuscle(&context, path: scaled(abL, in: size), group: .core)
+            drawMuscle(&context, path: scaled(abR, in: size), group: .core)
+        }
+
+        // Quads
+        var quad = Path()
+        quad.move(to: CGPoint(x: 35, y: 95))
+        quad.addQuadCurve(to: CGPoint(x: 49, y: 103), control: CGPoint(x: 42, y: 101))
+        quad.addQuadCurve(to: CGPoint(x: 45, y: 156), control: CGPoint(x: 48, y: 132))
+        quad.addQuadCurve(to: CGPoint(x: 36, y: 156), control: CGPoint(x: 40, y: 159))
+        quad.addQuadCurve(to: CGPoint(x: 35, y: 95), control: CGPoint(x: 29, y: 124))
+        quad.closeSubpath()
+        drawMuscle(&context, path: scaled(quad, in: size), group: .quads)
+        drawMuscle(&context, path: scaled(mirrored(quad), in: size), group: .quads)
+
+        // Shins / Tibialis
+        var shin = Path()
+        shin.move(to: CGPoint(x: 36, y: 159))
+        shin.addLine(to: CGPoint(x: 45, y: 159))
+        shin.addQuadCurve(to: CGPoint(x: 43, y: 210), control: CGPoint(x: 46, y: 186))
+        shin.addLine(to: CGPoint(x: 38, y: 210))
+        shin.addQuadCurve(to: CGPoint(x: 36, y: 159), control: CGPoint(x: 33, y: 184))
+        shin.closeSubpath()
+        drawMuscle(&context, path: scaled(shin, in: size), group: .tibialis)
+        drawMuscle(&context, path: scaled(mirrored(shin), in: size), group: .tibialis)
+
+        // Feet
+        var foot = Path()
+        foot.move(to: CGPoint(x: 37, y: 211))
+        foot.addLine(to: CGPoint(x: 44, y: 211))
+        foot.addLine(to: CGPoint(x: 43, y: 224))
+        foot.addLine(to: CGPoint(x: 32, y: 224))
+        foot.closeSubpath()
+        drawOutline(&context, path: scaled(foot, in: size))
+        drawOutline(&context, path: scaled(mirrored(foot), in: size))
+    }
+
+    private func drawBack(_ context: inout GraphicsContext, in size: CGSize) {
+        // Upper back & Lats
+        var upperBack = Path()
+        upperBack.move(to: CGPoint(x: 43, y: 36))
+        upperBack.addLine(to: CGPoint(x: 57, y: 36))
+        upperBack.addLine(to: CGPoint(x: 68, y: 40))
+        upperBack.addQuadCurve(to: CGPoint(x: 63, y: 88), control: CGPoint(x: 69, y: 65))
+        upperBack.addLine(to: CGPoint(x: 50, y: 94))
+        upperBack.addLine(to: CGPoint(x: 37, y: 88))
+        upperBack.addQuadCurve(to: CGPoint(x: 32, y: 40), control: CGPoint(x: 31, y: 65))
+        upperBack.closeSubpath()
+        drawMuscle(&context, path: scaled(upperBack, in: size), group: .back)
+
+        // Trap V-line detail
+        var trap = Path()
+        trap.move(to: CGPoint(x: 44, y: 36))
+        trap.addLine(to: CGPoint(x: 56, y: 36))
+        trap.addLine(to: CGPoint(x: 50, y: 68))
+        trap.closeSubpath()
+        context.stroke(scaled(trap, in: size), with: .color(GymmiTheme.textPrimary.opacity(0.32)), lineWidth: 0.9)
+
+        // Rear delts / Shoulders
+        var delt = Path()
+        delt.move(to: CGPoint(x: 33, y: 38))
+        delt.addQuadCurve(to: CGPoint(x: 24, y: 50), control: CGPoint(x: 25, y: 40))
+        delt.addLine(to: CGPoint(x: 26, y: 60))
+        delt.addLine(to: CGPoint(x: 32, y: 53))
+        delt.closeSubpath()
+        drawMuscle(&context, path: scaled(delt, in: size), group: .shoulders)
+        drawMuscle(&context, path: scaled(mirrored(delt), in: size), group: .shoulders)
+
+        // Triceps
+        var tricep = Path()
+        tricep.move(to: CGPoint(x: 25, y: 60))
+        tricep.addLine(to: CGPoint(x: 31, y: 55))
+        tricep.addQuadCurve(to: CGPoint(x: 27, y: 79), control: CGPoint(x: 32, y: 69))
+        tricep.addLine(to: CGPoint(x: 22, y: 78))
+        tricep.addQuadCurve(to: CGPoint(x: 25, y: 60), control: CGPoint(x: 21, y: 69))
+        tricep.closeSubpath()
+        drawMuscle(&context, path: scaled(tricep, in: size), group: .triceps)
+        drawMuscle(&context, path: scaled(mirrored(tricep), in: size), group: .triceps)
+
+        // Forearms & Hands
+        var forearm = Path()
+        forearm.move(to: CGPoint(x: 22, y: 79))
+        forearm.addLine(to: CGPoint(x: 27, y: 80))
+        forearm.addLine(to: CGPoint(x: 20, y: 108))
+        forearm.addLine(to: CGPoint(x: 15, y: 107))
+        forearm.closeSubpath()
+        drawOutline(&context, path: scaled(forearm, in: size))
+        drawOutline(&context, path: scaled(mirrored(forearm), in: size))
+
+        let hand = Path(ellipseIn: CGRect(x: 12, y: 107, width: 8, height: 12))
+        drawOutline(&context, path: scaled(hand, in: size))
+        drawOutline(&context, path: scaled(mirrored(hand), in: size))
+
+        // Glutes
+        var glute = Path()
+        glute.move(to: CGPoint(x: 49.5, y: 94))
+        glute.addLine(to: CGPoint(x: 36, y: 89))
+        glute.addQuadCurve(to: CGPoint(x: 33, y: 112), control: CGPoint(x: 31, y: 102))
+        glute.addQuadCurve(to: CGPoint(x: 49.5, y: 114), control: CGPoint(x: 42, y: 119))
+        glute.closeSubpath()
+        drawMuscle(&context, path: scaled(glute, in: size), group: .glutes)
+        drawMuscle(&context, path: scaled(mirrored(glute), in: size), group: .glutes)
+
+        // Hamstrings
+        var ham = Path()
+        ham.move(to: CGPoint(x: 33, y: 113))
+        ham.addQuadCurve(to: CGPoint(x: 48.5, y: 115), control: CGPoint(x: 41, y: 119))
+        ham.addQuadCurve(to: CGPoint(x: 45, y: 156), control: CGPoint(x: 48, y: 136))
+        ham.addLine(to: CGPoint(x: 36, y: 156))
+        ham.addQuadCurve(to: CGPoint(x: 33, y: 113), control: CGPoint(x: 31, y: 134))
+        ham.closeSubpath()
+        drawMuscle(&context, path: scaled(ham, in: size), group: .hamstrings)
+        drawMuscle(&context, path: scaled(mirrored(ham), in: size), group: .hamstrings)
+
+        // Calves
+        var calf = Path()
+        calf.move(to: CGPoint(x: 36, y: 159))
+        calf.addLine(to: CGPoint(x: 45, y: 159))
+        calf.addQuadCurve(to: CGPoint(x: 43, y: 210), control: CGPoint(x: 47, y: 180))
+        calf.addLine(to: CGPoint(x: 38, y: 210))
+        calf.addQuadCurve(to: CGPoint(x: 36, y: 159), control: CGPoint(x: 32, y: 178))
+        calf.closeSubpath()
+        drawMuscle(&context, path: scaled(calf, in: size), group: .calves)
+        drawMuscle(&context, path: scaled(mirrored(calf), in: size), group: .calves)
+
+        // Feet
+        var foot = Path()
+        foot.move(to: CGPoint(x: 37, y: 211))
+        foot.addLine(to: CGPoint(x: 44, y: 211))
+        foot.addLine(to: CGPoint(x: 43, y: 224))
+        foot.addLine(to: CGPoint(x: 32, y: 224))
+        foot.closeSubpath()
+        drawOutline(&context, path: scaled(foot, in: size))
+        drawOutline(&context, path: scaled(mirrored(foot), in: size))
     }
 }
 
