@@ -8,7 +8,7 @@ import CoreML
 //     low-pass filtered acceleration magnitude -> adaptive-threshold peak
 //     detection -> minimum-interval gating. Good for rhythmic exercises
 //     (curls, presses, squats, jump rope...).
-//  2. CoreMLRepCounter — the original trained RepCountModel.mlmodelc,
+//  2. CoreMLRepCounter — the trained RepCountModel.mlmodelc,
 //     embedded complete with weights from the user's own app file:
 //       input  motionInput : Float32 (1, 3000, 12)  [60 s @ 50 Hz, 12 channels]
 //              exInput     : Float32 (1, 1)          [exercise label index]
@@ -78,7 +78,7 @@ final class SignalRepCounter: RepCountingEngine {
     }
 }
 
-/// CoreML rep counter using the original trained RepCountModel embedded
+/// CoreML rep counter using the trained RepCountModel embedded
 /// from the user's own app file (weights included, unmodified).
 ///
 /// Inference: sliding window over the most recent samples, front-padded

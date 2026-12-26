@@ -3,9 +3,9 @@ import Foundation
 import AVFoundation
 #endif
 
-/// Rest-timer audio prompts using the original bundled MP3s
+/// Rest-timer audio prompts using the bundled MP3s
 /// (thirtySeconds / fifteenSeconds / getReady / countdown), on the
-/// original schedule: "30 seconds" at T-30, "15 seconds" at T-15,
+/// schedule: "30 seconds" at T-30, "15 seconds" at T-15,
 /// "Get ready" at T-5, and the 3-second countdown beeps at T-3.
 /// No text-to-speech: if a file is missing the cue is skipped.
 @MainActor

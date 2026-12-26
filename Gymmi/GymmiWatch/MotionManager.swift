@@ -1,9 +1,9 @@
 import Foundation
 import CoreMotion
 
-/// One motion sample: 12 channels, matching the original ML model input
+/// One motion sample: 12 channels, matching the ML model input
 /// layout (motionInput shape 1 x 3000 x 12). Channel order follows the
-/// field order of the original motion struct found in the app binary:
+/// motion struct field order:
 /// userAcceleration xyz, rotationRate xyz, attitude pitch/roll/yaw,
 /// gravity xyz. (Assumption documented in README; verify on device.)
 struct MotionSample {
@@ -40,7 +40,7 @@ final class MotionManager: ObservableObject {
     private let altimeter = CMAltimeter()
 
     /// Ring buffer: last 60 seconds at 50 Hz = 3000 samples,
-    /// exactly one full window of the original RepCount model input.
+    /// exactly one full window of the RepCount model input.
     private(set) var ringBuffer: [MotionSample] = []
     private let ringCapacity = 3000
     private let lock = NSLock()

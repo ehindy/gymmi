@@ -269,7 +269,7 @@ struct SettingsSheetView: View {
                         Label(workoutStore.preferHebrew ? "ייצא נתוני אימונים (CSV)" : "Export Workout Data", systemImage: "square.and.arrow.up")
                     }
                     Button { showImporter = true } label: {
-                        Label(workoutStore.preferHebrew ? "ייבא אימונים (Motra Excel / CSV)" : "Import Workouts (Motra Excel / CSV)", systemImage: "square.and.arrow.down")
+                        Label(workoutStore.preferHebrew ? "ייבא אימונים (Excel / CSV)" : "Import Workouts (Excel / CSV)", systemImage: "square.and.arrow.down")
                     }
                     if !importMessage.isEmpty {
                         Text(importMessage).font(.caption).foregroundStyle(GymmiTheme.brandBlue)
@@ -285,8 +285,8 @@ struct SettingsSheetView: View {
                     LabeledContent(workoutStore.preferHebrew ? "מוחרגים" : "Excluded",
                                    value: "\(workoutStore.excludedSlugs.count)")
                     Text(workoutStore.preferHebrew
-                         ? "זיהוי התרגיל בשעון משתמש במודל המקורי (196 מחלקות). מיפוי שמות המחלקות לא שוחזר, לכן השעון מציג מספר מחלקה וביטחון."
-                         : "Watch detection uses the original model (196 classes). The class-name mapping was not recoverable, so the watch shows class number and confidence.")
+                         ? "זיהוי התרגיל בשעון משתמש במודל המוטמע (196 מחלקות). מיפוי שמות המחלקות לא שוחזר, לכן השעון מציג מספר מחלקה וביטחון."
+                         : "Watch detection uses the embedded model (196 classes). The class-name mapping was not recoverable, so the watch shows class number and confidence.")
                         .font(.caption).foregroundStyle(GymmiTheme.textSecondary)
                 }
             }
@@ -316,7 +316,7 @@ struct SettingsSheetView: View {
                         exerciseStore.exercises.map { ($0.name.lowercased(), $0.slug) },
                         uniquingKeysWith: { first, _ in first })
                     do {
-                        let result = try workoutStore.importMotraXLSX(data, exerciseSlugByName: slugByName)
+                        let result = try workoutStore.importWorkoutXLSX(data, exerciseSlugByName: slugByName)
                         importMessage = workoutStore.preferHebrew
                             ? "יובאו \(result.imported) אימונים (\(result.sets) סטים). דולגו \(result.skipped) שכבר היו ביומן."
                             : "Imported \(result.imported) workouts (\(result.sets) sets). Skipped \(result.skipped) already in the log."

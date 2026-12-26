@@ -377,7 +377,7 @@ final class WorkoutStore: ObservableObject {
 
     /// A new set prefilled from the previous performance of this
     /// exercise, else from the library default weight (lbs) and a
-    /// metric-appropriate target. Original behaviour: "remembers
+    /// metric-appropriate target. Behaviour: "remembers
     /// previously used weights"; defaults before any history exists.
     func prefillSet(for exercise: Exercise, excludingWorkoutId: UUID? = nil) -> WorkoutSet {
         if let last = lastPerformance(slug: exercise.slug, excludingWorkoutId: excludingWorkoutId).last {
@@ -407,7 +407,7 @@ final class WorkoutStore: ObservableObject {
     }
 
     /// Rough calorie estimate from calC when no measured value exists.
-    /// The original formula is not recoverable; this is Gymmi's labelled
+    /// The exact formula is not recoverable; this is Gymmi's labelled
     /// estimate only (coefficient x work units).
     func estimatedCalories(for workout: Workout, exerciseStore: ExerciseStore) -> Double {
         var total = 0.0
@@ -674,13 +674,13 @@ final class WorkoutStore: ObservableObject {
         workouts.sort { $0.date > $1.date }
     }
 
-    // MARK: - Motra Excel import
+    // MARK: - Excel import
 
-    /// Imports a Motra workouts export (.xlsx). Skips workouts already in
+    /// Imports a workouts export (.xlsx). Skips workouts already in
     /// the log (same start time + title) so re-importing is safe.
     /// Returns (imported, skipped, setsImported).
-    func importMotraXLSX(_ data: Data, exerciseSlugByName: [String: String]) throws -> (imported: Int, skipped: Int, sets: Int) {
-        let parsed = try MotraImport.parse(data: data, exerciseSlugByName: exerciseSlugByName)
+    func importWorkoutXLSX(_ data: Data, exerciseSlugByName: [String: String]) throws -> (imported: Int, skipped: Int, sets: Int) {
+        let parsed = try WorkoutImport.parse(data: data, exerciseSlugByName: exerciseSlugByName)
         let existing = Set(workouts.map { "\($0.date.timeIntervalSince1970)|\($0.title)" })
         var imported: [Workout] = []
         var skipped = 0

@@ -29,7 +29,7 @@ enum WeightUnit: String, Codable, CaseIterable {
 }
 
 /// Distance unit preference, kept separate from weight units
-/// (original had separate Weight Units / Distance Units settings).
+/// (separate Weight Units / Distance Units settings).
 enum DistanceUnit: String, Codable, CaseIterable {
     case km
     case mi
@@ -58,7 +58,7 @@ enum AppTheme: String, Codable, CaseIterable {
 }
 
 /// Set phase/type. Warm-up (WU) and cool-down (CD) sets are excluded
-/// from volume/progressive-overload stats, matching the original copy;
+/// from volume/progressive-overload stats, matching the reference copy;
 /// drop sets count as working sets.
 enum SetKind: String, Codable, CaseIterable {
     case normal
@@ -93,7 +93,7 @@ enum SetKind: String, Codable, CaseIterable {
     var countsTowardVolume: Bool { self == .normal || self == .drop }
 }
 
-/// Perceived effort / RPE 1...10 labels (original effort scale copy:
+/// Perceived effort / RPE 1...10 labels (effort scale copy:
 /// Easy / Moderate / Hard / Very hard / All Out).
 enum EffortScale {
     static func label(_ value: Int, hebrew: Bool) -> String {
@@ -307,7 +307,7 @@ struct Workout: Codable, Identifiable, Hashable {
     /// Real HR samples recorded during the workout (watch). Empty = no data.
     var heartRateSamples: [HeartRateSample] = []
     /// Seconds spent in HR zones 1...5 when known from an import
-    /// (e.g. Motra export). nil = not imported; zones are then computed
+    /// (e.g. an imported export). nil = not imported; zones are then computed
     /// from heartRateSamples, or shown as unavailable.
     var heartRateZoneSeconds: [Double]?
     /// Perceived effort (1...10) when recorded/imported.
@@ -512,7 +512,7 @@ struct WorkoutTemplate: Codable, Identifiable, Hashable {
                 WorkoutTemplateItem(exerciseSlug: "legPress", exerciseName: "Leg Press", targetSets: 3, targetReps: 12)
             ]
         ),
-        // Extra local starter templates (the original 500+ pre-made
+        // Extra local starter templates (the 500+ pre-made
         // templates were server-side and are not recoverable; these are
         // Gymmi's own, built from verified library slugs).
         WorkoutTemplate(

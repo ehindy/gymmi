@@ -75,7 +75,7 @@ struct Exercise: Codable, Identifiable, Hashable {
 //   rep  rep factor (1 or 2): unilateral work, reps counted per side.
 //   hlv  half reps: each logged rep is a half rep (left+right = 1).
 //   wgt  allows external weight.  nwt  negative weight (assisted).
-//   calC calorie coefficient 0...1 (exact original formula unknown).
+//   calC calorie coefficient 0...1 (exact formula unknown).
 //   pop  popularity 30...100.     lbs  default weight in pounds.
 extension Exercise {
     var primaryMetricValue: String { primaryMetric ?? "reps" }

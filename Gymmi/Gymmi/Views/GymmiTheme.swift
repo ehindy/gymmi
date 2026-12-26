@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Design system (original tokens, audit B) + iPhone Duo adaptive
+/// Design system (design tokens, audit B) + iPhone Duo adaptive
 /// layout helpers for Gymmi.
 enum GymmiTheme {
-    // Design tokens extracted from the original design catalog (audit B).
+    // Design tokens from the design catalog (audit B).
     // Brand blue #4583D4; light bg #F4F4F4 / card #FFFFFF / grouped
     // secondary #F6F6F6; dark bg #1C1C1E / grouped #2C2C2E / elevated
     // #3A3A3C; berry (Pro purple) #713BB5; neon #A1ED00 / dark #A5FF01.

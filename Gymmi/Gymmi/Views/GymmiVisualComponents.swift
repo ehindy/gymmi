@@ -76,7 +76,7 @@ struct CalendarDayBadge: View {
 
     var body: some View {
         ZStack {
-            // Calendar colours from the original WorkoutTab catalog:
+            // Calendar colours from the WorkoutTab catalog:
             // internal workout blue, external/cardio purple, missed red.
             if hasStrength {
                 Circle().fill(GymmiTheme.calendarInternal)

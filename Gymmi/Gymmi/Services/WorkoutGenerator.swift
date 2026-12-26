@@ -2,7 +2,7 @@ import Foundation
 
 /// Local rule-based workout generator.
 ///
-/// The original generator was server/AI-driven (intensity, familiarity,
+/// A server/AI-driven generator existed (intensity, familiarity,
 /// superset density, duration, warm-up/cool-down, excluded exercises).
 /// Gymmi has no backend, so this reproduces the same inputs locally:
 /// pick recovered (or chosen) muscle groups, then popularity-weighted
@@ -170,7 +170,7 @@ enum WorkoutGenerator {
     }
 
     /// Popularity-weighted pick, boosted for favorites and familiar
-    /// exercises (original familiarity input, local approximation).
+    /// exercises (familiarity input, local approximation).
     private static func weightedPick(
         _ pool: [Exercise],
         workoutStore: WorkoutStore,

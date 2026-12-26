@@ -27,7 +27,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     }
 
     let motionManager = MotionManager()
-    private let repEngine = CoreMLRepCounter() // original CoreML engine; signal fallback only if load fails
+    private let repEngine = CoreMLRepCounter() // CoreML engine; signal fallback only if load fails
     private let detector = ExerciseDetector()
 
     private let healthStore = HKHealthStore()

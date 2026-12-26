@@ -3,7 +3,7 @@ import Foundation
 import AppIntents
 #endif
 
-// Siri / Shortcuts intents (same 3 phrases as the original AppShortcuts).
+// Siri / Shortcuts intents (3 phrases).
 //
 // The intents post a synchronous NotificationCenter notification; the
 // app registers an observer at launch (GymmiApp) that acts on the real

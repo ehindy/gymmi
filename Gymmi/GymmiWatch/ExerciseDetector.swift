@@ -3,14 +3,14 @@ import CoreML
 
 // MARK: - Exercise detection
 //
-// Mirrors the original ExerciseDetectionModel interface:
+// ExerciseDetectionModel interface:
 //   input  motionInput : Float32 (1, 100, 12)  [2 s @ 50 Hz, 12 channels]
 //          variantIdx  : Float32 (1, 1)
 //   output exLabelOutput : softmax over 196 exercise labels
 //          embeddings    : (1, 128) L2-normalized
 // (Audit A: the compiled model.mil is truth — 196 classes. The 201 in
 // metadata.json inside the .mlmodelc is stale.)
-// The original trained ExerciseDetectionModel.mlmodelc (weights included,
+// The trained ExerciseDetectionModel.mlmodelc (weights included,
 // unmodified) is embedded from the user's own app file and is the primary
 // detector. Its 196 output classes could not be mapped to exercise names
 // from the extracted data (no label table in the bundle, exercises JSON,
@@ -39,7 +39,7 @@ enum MovementPattern: String {
 }
 
 /// Movement estimate. When isModelBased is true it comes from the
-/// original trained ExerciseDetectionModel softmax (topClassIndex /
+/// trained ExerciseDetectionModel softmax (topClassIndex /
 /// topClassConfidence); otherwise it is the heuristic fallback and must
 /// be presented as estimated.
 struct MovementEstimate {

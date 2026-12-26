@@ -1,7 +1,7 @@
 import Foundation
 import Compression
 
-/// Imports a Motra "Workouts Export" .xlsx file.
+/// Imports a "Workouts Export" .xlsx file.
 ///
 /// The export is a single sheet of repeated workout blocks:
 ///   <Title>
@@ -18,7 +18,7 @@ import Compression
 /// XLSX is a ZIP of XML. This parser reads it with Foundation +
 /// the Compression framework only (no third-party dependencies):
 /// central-directory ZIP reader -> raw DEFLATE inflate -> XMLParser.
-enum MotraImport {
+enum WorkoutImport {
 
     enum ImportError: LocalizedError {
         case notXLSX
@@ -29,7 +29,7 @@ enum MotraImport {
             switch self {
             case .notXLSX: return "הקובץ אינו קובץ Excel ‏(.xlsx) תקין."
             case .missingSheet: return "לא נמצא גיליון נתונים בקובץ."
-            case .noWorkoutsFound: return "לא נמצאו אימונים במבנה הייצוא של Motra."
+            case .noWorkoutsFound: return "לא נמצאו אימונים במבנה הייצוא."
             }
         }
     }
@@ -174,7 +174,7 @@ enum MotraImport {
 private enum ZipReader {
     static func entries(in data: Data) throws -> [String: Data] {
         let bytes = [UInt8](data)
-        guard bytes.count > 22 else { throw MotraImport.ImportError.notXLSX }
+        guard bytes.count > 22 else { throw WorkoutImport.ImportError.notXLSX }
         func u16(_ offset: Int) -> Int {
             Int(bytes[offset]) | (Int(bytes[offset + 1]) << 8)
         }
@@ -190,7 +190,7 @@ private enum ZipReader {
             if u32(pos) == 0x0605_4b50 { eocd = pos; break }
             pos -= 1
         }
-        guard let eocd else { throw MotraImport.ImportError.notXLSX }
+        guard let eocd else { throw WorkoutImport.ImportError.notXLSX }
         let count = u16(eocd + 10)
         var offset = u32(eocd + 16)
         var result: [String: Data] = [:]
@@ -228,7 +228,7 @@ private enum ZipReader {
             }
             offset = nameStart + nameLength + extraLength + commentLength
         }
-        guard !result.isEmpty else { throw MotraImport.ImportError.notXLSX }
+        guard !result.isEmpty else { throw WorkoutImport.ImportError.notXLSX }
         return result
     }
 

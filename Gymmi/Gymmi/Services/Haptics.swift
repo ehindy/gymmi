@@ -4,7 +4,7 @@ import UIKit
 #endif
 
 /// Haptic feedback, gated by the user's haptics setting
-/// (original: enableTriggerHaptics).
+/// (enableTriggerHaptics).
 @MainActor
 enum GymmiHaptics {
     static var enabled = true

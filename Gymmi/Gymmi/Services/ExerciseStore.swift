@@ -47,7 +47,7 @@ final class ExerciseStore: ObservableObject {
     func exercise(slug: String) -> Exercise? { bySlug[slug] }
 
     /// Similar exercises: shared primary muscle first, then shared
-    /// equipment/tags, ranked by popularity (original "Similar Exercises").
+    /// equipment/tags, ranked by popularity ("Similar Exercises").
     func similar(to exercise: Exercise, limit: Int = 6) -> [Exercise] {
         let primary = Set(exercise.primaryMuscles)
         let equipment = Set(exercise.equipmentOrBodyweight)

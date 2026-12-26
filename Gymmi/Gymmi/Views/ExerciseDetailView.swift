@@ -259,8 +259,8 @@ struct ExerciseDetailView: View {
                     Text(store.hasVideo(exercise)
                          ? (hebrew ? "הגדר כתובת שרת בפרופיל כדי להזרים את הסרטון." : "Set your server URL in Profile to stream this video.")
                          : (hebrew
-                            ? "אין וידאו לתרגיל הזה. הוא אחד מ־88 התרגילים בספרייה שלא היה להם סרטון בשרת המקורי."
-                            : "No video for this exercise. It is one of the 88 library exercises that had no video on the original server."))
+                            ? "אין וידאו לתרגיל הזה. הוא אחד מ־88 התרגילים בספרייה שאין להם סרטון בשרת."
+                            : "No video for this exercise. It is one of the 88 library exercises that has no video on the server."))
                         .font(.subheadline).foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }

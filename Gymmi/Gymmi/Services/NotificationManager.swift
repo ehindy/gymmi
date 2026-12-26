@@ -4,7 +4,7 @@ import UserNotifications
 #endif
 
 /// Local notifications only (no push server): rest-timer end alert and
-/// a daily workout reminder. The original also had server push for
+/// a daily workout reminder. Server push also existed for
 /// social/streak events, which needs a backend Gymmi does not have.
 @MainActor
 final class NotificationManager {
