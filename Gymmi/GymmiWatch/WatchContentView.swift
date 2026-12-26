@@ -58,7 +58,7 @@ struct WatchContentView: View {
                 // Big rep counter — the core of the watch experience
                 Text("\(workout.currentReps)")
                     .font(.system(size: 54, weight: .bold, design: .rounded))
-                    .foregroundStyle(.green)
+                    .foregroundStyle(Color(red: 0xC6 / 255, green: 0x95 / 255, blue: 0x6B / 255))
                 Text("reps · set \(workout.completedSets + 1)")
                     .font(.caption).foregroundStyle(.secondary)
 

@@ -1193,10 +1193,10 @@ struct WorkoutDetailView: View {
                         _ = await HealthKitManager.shared.saveWorkout(kind: kind, start: start, end: end)
                     }
                 } label: {
-                    Text(hebrew ? "סיים אימון" : "Finish Workout")
+                    Text("Finish Workout")
                         .font(.headline)
                         .frame(maxWidth: .infinity).padding(.vertical, 14)
-                        .background(GymmiTheme.accent).foregroundStyle(.black).clipShape(Capsule())
+                        .background(GymmiTheme.accent).foregroundStyle(.white).clipShape(Capsule())
                 }
             }
             HStack(spacing: 10) {

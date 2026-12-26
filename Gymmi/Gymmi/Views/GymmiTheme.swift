@@ -21,10 +21,11 @@ enum GymmiTheme {
     static let border = dynamic(
         light: (0x3C, 0x3C, 0x43), dark: (0xEB, 0xEB, 0xF5)).opacity(0.14)
 
-    static let accent = neon
+    static let bronze = dynamic(
+        light: (0x9B, 0x6F, 0x4E), dark: (0xC6, 0x95, 0x6B))
+    static let accent = bronze
     static let accentBlue = brandBlue
     static let generatePurple = berry
-    static let bronze = Color(red: 0xAC / 255, green: 0x7F / 255, blue: 0x5E / 255)
     static let heartRed = Color(red: 0xE0 / 255, green: 0x57 / 255, blue: 0x4F / 255)
     static let volumePurple = Color(red: 0xAF / 255, green: 0x52 / 255, blue: 0xDE / 255)
 
