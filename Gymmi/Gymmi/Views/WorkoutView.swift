@@ -297,8 +297,8 @@ struct WorkoutView: View {
     }
 }
 
-/// Generate-workout options (local rule-based generator; a
-/// generator was server/AI-driven with the same inputs).
+/// Generate-workout options (local rule-based generator with
+/// the same inputs as a server/AI-driven generator).
 struct GenerateWorkoutSheet: View {
     @EnvironmentObject private var workoutStore: WorkoutStore
     @Environment(\.dismiss) private var dismiss

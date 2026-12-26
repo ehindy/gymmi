@@ -2,7 +2,7 @@ import Foundation
 
 /// Local rule-based workout generator.
 ///
-/// A server/AI-driven generator existed (intensity, familiarity,
+/// Inputs mirror a server/AI-driven generator (intensity, familiarity,
 /// superset density, duration, warm-up/cool-down, excluded exercises).
 /// Gymmi has no backend, so this reproduces the same inputs locally:
 /// pick recovered (or chosen) muscle groups, then popularity-weighted
