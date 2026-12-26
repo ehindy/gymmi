@@ -147,57 +147,59 @@ struct MuscleSilhouetteCard: View {
     }
 }
 
-/// Layered body diagram: outline + one image layer per muscle group,
-/// each layer tinted by that muscle's recovery colour (green fresh -> red
-/// recovering), or brand blue when only a trained set is known.
+/// Pixel-accurate anatomical body diagram (front & back) using bundled @3x BodyDiagram layers.
 struct AnatomicalMannequinView: View {
     let isFront: Bool
     let trained: Set<GymmiMuscleGroup>
-    var recoveryFractions: [GymmiMuscleGroup: Double] = [:]
 
-    private var layers: [(file: String, group: GymmiMuscleGroup?)] {
-        if isFront {
-            return [("front-chest", .chest), ("front-shoulders", .shoulders),
-                    ("front-biceps", .biceps), ("front-forearms", nil),
-                    ("front-abs", .core), ("front-obliques", .core),
-                    ("front-quads", .quads), ("front-calves", .calves)]
-        }
-        return [("rear-traps", .back), ("rear-lats", .back),
-                ("rear-lowerback", .back), ("rear-shoulders", .shoulders),
-                ("rear-triceps", .triceps), ("rear-forearms", nil),
-                ("rear-glutes", .glutes), ("rear-hamstrings", .hamstrings),
-                ("rear-calves", .calves)]
+    private var frontLayers: [(asset: String, active: Bool)] {
+        [
+            ("body_front_chest", trained.contains(.chest)),
+            ("body_front_shoulders", trained.contains(.shoulders)),
+            ("body_front_biceps", trained.contains(.biceps)),
+            ("body_front_forearms", false),
+            ("body_front_abs", trained.contains(.core)),
+            ("body_front_obliques", trained.contains(.core)),
+            ("body_front_quads", trained.contains(.quads)),
+            ("body_front_calves", trained.contains(.tibialis) || trained.contains(.calves))
+        ]
     }
 
-    private func tint(for group: GymmiMuscleGroup?) -> Color {
-        guard let group else { return Color(red: 0x8E/255, green: 0x8E/255, blue: 0x93/255) }
-        if let fraction = recoveryFractions[group] {
-            return GymmiTheme.recoveryColor(fraction)
-        }
-        return trained.contains(group) ? GymmiTheme.brandBlue : Color(red: 0x8E/255, green: 0x8E/255, blue: 0x93/255)
-    }
-
-    private func layerImage(_ name: String) -> Image? {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "png",
-                                        subdirectory: "BodyDiagram"),
-              let ui = UIImage(contentsOfFile: url.path) else { return nil }
-        return Image(uiImage: ui)
+    private var rearLayers: [(asset: String, active: Bool)] {
+        [
+            ("body_rear_traps", trained.contains(.back)),
+            ("body_rear_lats", trained.contains(.back)),
+            ("body_rear_lowerback", trained.contains(.back)),
+            ("body_rear_shoulders", trained.contains(.shoulders)),
+            ("body_rear_triceps", trained.contains(.triceps)),
+            ("body_rear_forearms", false),
+            ("body_rear_glutes", trained.contains(.glutes)),
+            ("body_rear_hamstrings", trained.contains(.hamstrings)),
+            ("body_rear_calves", trained.contains(.calves))
+        ]
     }
 
     var body: some View {
+        let layers = isFront ? frontLayers : rearLayers
+        let outlineName = isFront ? "body_front_outline" : "body_rear_outline"
+
         ZStack {
-            if let outline = layerImage(isFront ? "base-front" : "base-rear") {
-                outline.renderingMode(.template).resizable().scaledToFit()
-                    .foregroundStyle(Color(red: 0x8E/255, green: 0x8E/255, blue: 0x93/255))
+            // Subtle base tint for all unworked muscles
+            ForEach(layers, id: \.asset) { layer in
+                Image(layer.asset)
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(layer.active ? GymmiTheme.bronze.opacity(0.85) : GymmiTheme.textPrimary.opacity(0.08))
             }
-            ForEach(layers, id: \.file) { layer in
-                if let image = layerImage(layer.file) {
-                    image.renderingMode(.template).resizable().scaledToFit()
-                        .foregroundStyle(tint(for: layer.group))
-                }
-            }
+
+            // Crisp outer anatomical line art on top
+            Image(outlineName)
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(GymmiTheme.textPrimary.opacity(0.42))
         }
-        .accessibilityLabel(isFront ? "Front body diagram" : "Back body diagram")
     }
 }
 
