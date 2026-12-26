@@ -23,12 +23,12 @@ public final class RestCuePlayer: NSObject, ObservableObject {
     #endif
 
     private override init() {
-        super.init()
         if UserDefaults.standard.object(forKey: Self.defaultsKey) == nil {
             isEnabled = true
         } else {
             isEnabled = UserDefaults.standard.bool(forKey: Self.defaultsKey)
         }
+        super.init()
     }
 
     public func handleRestTick(remaining: Int, preferHebrew: Bool) {
