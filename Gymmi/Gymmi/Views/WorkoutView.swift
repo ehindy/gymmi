@@ -580,10 +580,10 @@ struct WorkoutDetailView: View {
             )
         }
         .sheet(item: $swapTarget) { target in
-            ExerciseListView { exercise in
+            ExerciseListView(onSelect: { exercise in
                 swapExercise(entryId: target.id, to: exercise)
                 swapTarget = nil
-            }
+            })
         }
         .sheet(isPresented: $showCaptionSheet) {
             NavigationStack {
