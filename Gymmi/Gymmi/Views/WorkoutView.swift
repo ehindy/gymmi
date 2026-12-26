@@ -286,20 +286,26 @@ struct WorkoutView: View {
                         } label: {
                             VStack(alignment: .leading, spacing: 10) {
                                 ZStack {
-                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                        .fill(LinearGradient(
-                                            colors: [GymmiTheme.brandBlue.opacity(0.85),
-                                                     GymmiTheme.berry.opacity(0.85)],
-                                            startPoint: .top, endPoint: .bottom))
-                                        .frame(width: 210, height: 220)
                                     if let firstSlug = template.items.first?.exerciseSlug {
-                                        ExerciseThumbnailView(slug: firstSlug, size: 120)
+                                        ExerciseThumbnailView(slug: firstSlug, fillContainer: true, cornerRadius: 18)
+                                        LinearGradient(
+                                            colors: [.clear, .black.opacity(0.28)],
+                                            startPoint: .center,
+                                            endPoint: .bottom
+                                        )
+                                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                                     } else {
+                                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                            .fill(LinearGradient(
+                                                colors: [GymmiTheme.brandBlue.opacity(0.85),
+                                                         GymmiTheme.berry.opacity(0.85)],
+                                                startPoint: .top, endPoint: .bottom))
                                         Image(systemName: "figure.strengthtraining.traditional")
                                             .font(.system(size: 72, weight: .semibold))
                                             .foregroundStyle(Color.white.opacity(0.9))
                                     }
                                 }
+                                .frame(width: 210, height: 220)
                                 Text(template.name).font(.headline).foregroundStyle(GymmiTheme.textPrimary).lineLimit(1)
                                 Text(template.subtitle).font(.caption).foregroundStyle(GymmiTheme.textSecondary).lineLimit(1)
                                 Text(GymmiTheme.formatCompactDuration(TimeInterval(template.estimatedMinutes * 60)))
@@ -486,8 +492,19 @@ struct WorkoutDetailView: View {
             .padding()
         }
         .background(GymmiTheme.background)
-        .navigationTitle(hebrew ? "אימון" : "Workout")
+        .navigationTitle("Workout")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder),
+                        to: nil, from: nil, for: nil)
+                }
+                .font(.subheadline.bold())
+            }
+        }
         .sheet(isPresented: $showingPicker) {
             ExerciseListView { exercise in
                 addExercise(exercise)
@@ -722,8 +739,10 @@ struct WorkoutDetailView: View {
             .contentShape(Rectangle())
             .onTapGesture { selectOnWatch(entry.wrappedValue) }
 
-            ForEach(entry.wrappedValue.sets) { set in
-                setRow(entry: entry, set: set, exercise: exercise)
+            VStack(spacing: 10) {
+                ForEach(Array(entry.wrappedValue.sets.enumerated()), id: \.element.id) { index, set in
+                    setRow(entry: entry, set: set, setNumber: index + 1, exercise: exercise)
+                }
             }
 
             Button(hebrew ? "+ הוסף סט" : "+ Add Set") {
@@ -794,11 +813,11 @@ struct WorkoutDetailView: View {
     }
 
     @ViewBuilder
-    private func setRow(entry: Binding<WorkoutEntry>, set: WorkoutSet, exercise: Exercise?) -> some View {
+    private func setRow(entry: Binding<WorkoutEntry>, set: WorkoutSet, setNumber: Int, exercise: Exercise?) -> some View {
         let entryId = entry.wrappedValue.id
         let setId = set.id
-        VStack(spacing: 6) {
-            HStack(spacing: 8) {
+        VStack(spacing: 10) {
+            HStack(spacing: 10) {
                 Button {
                     toggleSetCompleted(entryId: entryId, setId: setId)
                 } label: {
@@ -813,27 +832,27 @@ struct WorkoutDetailView: View {
                         Button {
                             updateSet(entryId: entryId, setId: setId) { $0.kind = kind }
                         } label: {
-                            Label(hebrew ? kind.hebrewName : kind.englishName,
+                            Label(kind.englishName,
                                   systemImage: set.kind == kind ? "checkmark" : "circle")
                         }
                     }
                 } label: {
-                    Text(set.kind.badge ?? (hebrew ? "סט" : "Set"))
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(set.kind == .normal ? GymmiTheme.textSecondary : GymmiTheme.berry)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(GymmiTheme.surfaceElevated)
+                    Text(set.kind.badge ?? "Set \(setNumber)")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(set.kind == .normal ? GymmiTheme.textPrimary : GymmiTheme.berry)
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(GymmiTheme.surface)
                         .clipShape(Capsule())
                 }
 
                 Spacer()
 
                 Menu {
-                    Button(hebrew ? "ללא RPE" : "No RPE") {
+                    Button("No RPE") {
                         updateSet(entryId: entryId, setId: setId) { $0.rpe = nil }
                     }
                     ForEach(1...10, id: \.self) { value in
-                        Button("RPE \(value) · \(EffortScale.label(value, hebrew: hebrew))") {
+                        Button("RPE \(value) · \(EffortScale.label(value, hebrew: false))") {
                             updateSet(entryId: entryId, setId: setId) { $0.rpe = value }
                         }
                     }
@@ -841,8 +860,8 @@ struct WorkoutDetailView: View {
                     Text(set.rpe.map { "RPE \($0)" } ?? "RPE")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(set.rpe == nil ? GymmiTheme.textTertiary : GymmiTheme.bronze)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(GymmiTheme.surfaceElevated)
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(GymmiTheme.surface)
                         .clipShape(Capsule())
                 }
 
@@ -855,39 +874,88 @@ struct WorkoutDetailView: View {
                 }
                 .buttonStyle(.plain)
             }
-            metricSteppers(entryId: entryId, set: set, exercise: exercise)
+            metricInputs(entryId: entryId, set: set, exercise: exercise)
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background(set.completed ? GymmiTheme.recoveryGreen.opacity(0.10) : GymmiTheme.surfaceElevated.opacity(0.75))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     @ViewBuilder
-    private func metricSteppers(entryId: UUID, set: WorkoutSet, exercise: Exercise?) -> some View {
+    private func metricInputs(entryId: UUID, set: WorkoutSet, exercise: Exercise?) -> some View {
         let metric = exercise?.primaryMetricValue ?? "reps"
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             if exercise?.allowsExternalWeight ?? true {
-                Stepper(value: weightBinding(entryId: entryId, set: set),
-                        in: weightRange(exercise: exercise),
-                        step: workoutStore.weightUnit.step) {
-                    Text(weightLabel(set: set, exercise: exercise))
-                        .font(.caption.monospacedDigit())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(exercise?.isDoubleWeight == true
+                         ? "Weight (\(workoutStore.weightUnit.label) x2)"
+                         : "Weight (\(workoutStore.weightUnit.label))")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(GymmiTheme.textSecondary)
+                    TextField("0", value: weightBinding(entryId: entryId, set: set), format: .number)
+                        .keyboardType(exercise?.allowsNegativeWeight == true ? .numbersAndPunctuation : .decimalPad)
+                        .font(.body.monospacedDigit().weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(GymmiTheme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(GymmiTheme.border, lineWidth: 1)
+                        )
                 }
             }
             if metric == "time" {
-                Stepper(value: durationBinding(entryId: entryId, set: set),
-                        in: 0...3600, step: 5) {
-                    Text(GymmiTheme.formatDuration(set.durationSeconds ?? 0))
-                        .font(.caption.monospacedDigit())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Seconds")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(GymmiTheme.textSecondary)
+                    TextField("0", value: durationBinding(entryId: entryId, set: set), format: .number)
+                        .keyboardType(.numberPad)
+                        .font(.body.monospacedDigit().weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(GymmiTheme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(GymmiTheme.border, lineWidth: 1)
+                        )
                 }
             } else if metric == "distance" {
-                Stepper(value: distanceBinding(entryId: entryId, set: set),
-                        in: 0...100000, step: workoutStore.distanceUnitValue == .km ? 10 : 25) {
-                    Text("\(Int(workoutStore.distanceUnitValue.displayValue(meters: set.distanceMeters ?? 0))) \(workoutStore.distanceUnitValue.entryLabel)")
-                        .font(.caption.monospacedDigit())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Distance (\(workoutStore.distanceUnitValue.entryLabel))")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(GymmiTheme.textSecondary)
+                    TextField("0", value: distanceBinding(entryId: entryId, set: set), format: .number)
+                        .keyboardType(.decimalPad)
+                        .font(.body.monospacedDigit().weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(GymmiTheme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(GymmiTheme.border, lineWidth: 1)
+                        )
                 }
             } else {
-                Stepper(value: repsBinding(entryId: entryId, set: set), in: 0...200) {
-                    Text("\(set.reps) " + (hebrew ? "חזרות" : "reps"))
-                        .font(.caption.monospacedDigit())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Reps")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(GymmiTheme.textSecondary)
+                    TextField("0", value: repsBinding(entryId: entryId, set: set), format: .number)
+                        .keyboardType(.numberPad)
+                        .font(.body.monospacedDigit().weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(GymmiTheme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .stroke(GymmiTheme.border, lineWidth: 1)
+                        )
                 }
             }
         }

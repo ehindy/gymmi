@@ -252,19 +252,21 @@ struct ExerciseDetailView: View {
                 .aspectRatio(9 / 16, contentMode: .fit)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
         } else {
-            ZStack {
-                RoundedRectangle(cornerRadius: 16).fill(GymmiTheme.surface)
-                VStack(spacing: 10) {
-                    ExerciseThumbnailView(slug: exercise.slug, size: 120)
-                    Text(store.hasVideo(exercise)
-                         ? (hebrew ? "הגדר כתובת שרת בפרופיל כדי להזרים את הסרטון." : "Set your server URL in Profile to stream this video.")
-                         : (hebrew
-                            ? "אין וידאו לתרגיל הזה. הוא אחד מ־88 התרגילים בספרייה שאין להם סרטון בשרת."
-                            : "No video for this exercise. It is one of the 88 library exercises that has no video on the server."))
-                        .font(.subheadline).foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                .padding()
+            ZStack(alignment: .bottom) {
+                ExerciseThumbnailView(slug: exercise.slug, fillContainer: true, cornerRadius: 16)
+                LinearGradient(
+                    colors: [.clear, .black.opacity(0.68)],
+                    startPoint: .center,
+                    endPoint: .bottom
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+                Text(store.hasVideo(exercise)
+                     ? "Set your server URL in Settings to stream this video."
+                     : "No demo video for this exercise.")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                    .padding(12)
             }
             .aspectRatio(4 / 3, contentMode: .fit)
         }

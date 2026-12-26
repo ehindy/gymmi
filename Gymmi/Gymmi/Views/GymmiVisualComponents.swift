@@ -232,11 +232,13 @@ struct MuscleRadarChart: View {
     }
 }
 
-/// Bundled 84px exercise thumbnail (<slug>-thumbnail.jpg in the
+/// Bundled exercise thumbnail (<slug>-thumbnail.jpg in the
 /// Thumbnails folder reference; 580 of 585 exercises have one).
 struct ExerciseThumbnailView: View {
     let slug: String
     var size: CGFloat = 52
+    var fillContainer: Bool = false
+    var cornerRadius: CGFloat? = nil
 
     private static let cache: NSCache<NSString, UIImage> = {
         let c = NSCache<NSString, UIImage>()
@@ -256,6 +258,7 @@ struct ExerciseThumbnailView: View {
     }
 
     var body: some View {
+        let radius = cornerRadius ?? (fillContainer ? 18 : size * 0.22)
         Group {
             if let image {
                 Image(uiImage: image)
@@ -265,11 +268,18 @@ struct ExerciseThumbnailView: View {
                 ZStack {
                     GymmiTheme.surfaceElevated
                     Image(systemName: "dumbbell.fill")
+                        .font(fillContainer ? .system(size: 40, weight: .semibold) : .body)
                         .foregroundStyle(GymmiTheme.textTertiary)
                 }
             }
         }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+        .frame(
+            minWidth: fillContainer ? 0 : size,
+            maxWidth: fillContainer ? .infinity : size,
+            minHeight: fillContainer ? 0 : size,
+            maxHeight: fillContainer ? .infinity : size
+        )
+        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 }
