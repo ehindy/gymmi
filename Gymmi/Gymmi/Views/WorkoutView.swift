@@ -1767,10 +1767,10 @@ struct MuscleRecoveryView: View {
                         }
                     } else {
                         HStack(spacing: 16) {
-                            AnatomicalMannequinView(isFront: true, trained: workedMuscles)
+                            AnatomicalMannequinView(isFront: true, trained: workedMuscles, recoveryFractions: Dictionary(uniqueKeysWithValues: statuses.map { ($0.muscle, $0.recoveryFraction) }))
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 360)
-                            AnatomicalMannequinView(isFront: false, trained: workedMuscles)
+                            AnatomicalMannequinView(isFront: false, trained: workedMuscles, recoveryFractions: Dictionary(uniqueKeysWithValues: statuses.map { ($0.muscle, $0.recoveryFraction) }))
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 360)
                         }
