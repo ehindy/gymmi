@@ -12,8 +12,12 @@ import CoreML
 //     embedded complete with weights from the user's own app file:
 //       input  motionInput : Float32 (1, 3000, 12)  [60 s @ 50 Hz, 12 channels]
 //              exInput     : Float32 (1, 1)          [exercise label index]
-//       output repLabelOutput (1,3000,4) / repDetectionOutput (1,150,135)
+//       output repLabelOutput (1,3000,4) / repDetectionOutput (1,150,199)
 //              / exLabelOutput (1,196)
+// (Audit A: model.mil is truth. Detection head is 199 = 3 + 196:
+// channels 0-2 = rep midpoint / center offset / width, channels 3-198 =
+// per-exercise logits, all raw logits with no softmax/sigmoid. The 135
+// in metadata.json is stale. exInput is a plain class index 0...195.)
 //     Primary engine when the model loads; (1) is only a load-failure fallback.
 
 protocol RepCountingEngine: AnyObject {
@@ -81,9 +85,13 @@ final class SignalRepCounter: RepCountingEngine {
 /// with zeros to the model's fixed 3000-sample (60 s @ 50 Hz) input, run
 /// every 25 samples (0.5 s) on a background queue once at least 100
 /// samples (2 s) exist. Rep events are decoded from repDetectionOutput
-/// (1, 150, 135): channel 0 is the rep-midpoint probability over 150
-/// time bins (20 samples = 0.4 s each); local maxima above threshold
-/// with a refractory period become reps. Bins are mapped back to
+/// (1, 150, 199): channel 0 is the rep-midpoint logit over 150
+/// time bins (20 samples = 0.4 s each), passed through a sigmoid here
+/// (the head emits raw logits); channels 1-2 (center offset / width,
+/// order per model metadata only) are not used for decoding, and
+/// channels 3-198 are per-exercise logits in the same 196-class space.
+/// Local maxima above threshold with a refractory period become reps.
+/// Bins are mapped back to
 /// absolute sample indices so sliding windows never double-count.
 /// Falls back to SignalRepCounter only if the model fails to load.
 final class CoreMLRepCounter: RepCountingEngine {
@@ -100,8 +108,15 @@ final class CoreMLRepCounter: RepCountingEngine {
     private var lastConsideredSampleIndex = -1
     private var lastRepSampleIndex = -1000
     private var inferenceInFlight = false
-    /// Exercise label index fed to exInput (detected class when known).
-    var exerciseLabelIndex: Int = 0
+    /// Exercise label index fed to exInput: plain class index 0...195
+    /// in the shared 196-class space (detected class when known).
+    var exerciseLabelIndex: Int = 0 {
+        didSet { exerciseLabelIndex = min(195, max(0, exerciseLabelIndex)) }
+    }
+    /// Argmax of the detection head's per-exercise logits (channels
+    /// 3..<199), averaged over bins. Diagnostic only — the ordered
+    /// 196-class label mapping was not recoverable.
+    private(set) var lastDetectionHeadClass: Int? = nil
     /// Last rep-midpoint probability peak, for on-watch diagnostics.
     private(set) var lastPeakProbability: Double = 0
     private(set) var inferenceCount = 0
@@ -175,13 +190,23 @@ final class CoreMLRepCounter: RepCountingEngine {
               detection.shape.count == 3 else { return }
         inferenceCount += 1
         let bins = detection.shape[1].intValue          // 150
-        let channels = detection.shape[2].intValue      // 135
-        guard bins > 2, channels >= 1 else { return }
+        let channels = detection.shape[2].intValue      // 199 = 3 + 196
+        guard bins > 2, channels == 199 else { return }
         let samplesPerBin = Double(windowSize) / Double(bins)   // 20
         let windowStartSample = total - samples.count   // absolute index of samples[0]
         func probability(_ bin: Int) -> Double {
-            detection[[0, NSNumber(value: bin), 0]].doubleValue
+            // Channel 0 is a raw logit; sigmoid maps it to 0...1.
+            let logit = detection[[0, NSNumber(value: bin), 0]].doubleValue
+            return 1.0 / (1.0 + exp(-logit))
         }
+        // Per-exercise logits live in channels 3..<199 (196 classes).
+        var classSums = [Double](repeating: 0, count: 196)
+        for bin in 0..<bins {
+            for cls in 0..<196 {
+                classSums[cls] += detection[[0, NSNumber(value: bin), NSNumber(value: cls + 3)]].doubleValue
+            }
+        }
+        lastDetectionHeadClass = classSums.indices.max { classSums[$0] < classSums[$1] }
         var peak = 0.0
         for bin in 1..<(bins - 1) {
             let p = probability(bin)

@@ -54,10 +54,10 @@ final class WorkoutManager: NSObject, ObservableObject {
             if self.sampleCounter % 50 == 0 { // classify every 1 s, 2 s sliding window
                 let estimate = self.detector.estimate(samples: self.motionManager.recentSamples(100))
                 if let topClass = estimate.topClassIndex {
-                    // Feed detected class to the rep model. NOTE: the rep
-                    // model has 196 classes vs the detector's 201 and the
-                    // exact label mapping is unrecovered, so this is the
-                    // best available index, documented in README.
+                    // Feed detected class to the rep model as exInput.
+                    // Both models share one 196-class label space
+                    // (audit A), so the index transfers directly; the
+                    // ordered name mapping itself is unrecovered.
                     self.repEngine.exerciseLabelIndex = topClass
                 }
                 DispatchQueue.main.async {

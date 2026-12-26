@@ -78,7 +78,7 @@ struct WatchContentView: View {
                 if let estimate = workout.detectedEstimate {
                     VStack(spacing: 1) {
                         if estimate.isModelBased, let topClass = estimate.topClassIndex {
-                            Text("Detected class #\(topClass) · \(Int(estimate.confidence * 100))%")
+                            Text("Detected class #\(topClass) of 196 · \(Int(estimate.confidence * 100))%")
                                 .font(.caption2).multilineTextAlignment(.center)
                             if let second = estimate.secondClassIndex,
                                let secondConf = estimate.secondClassConfidence {

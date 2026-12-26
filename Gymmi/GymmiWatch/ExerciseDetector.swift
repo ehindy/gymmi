@@ -6,11 +6,13 @@ import CoreML
 // Mirrors the original ExerciseDetectionModel interface:
 //   input  motionInput : Float32 (1, 100, 12)  [2 s @ 50 Hz, 12 channels]
 //          variantIdx  : Float32 (1, 1)
-//   output exLabelOutput : softmax over ~201 exercise labels
-//          embeddings    : (1, 128)
+//   output exLabelOutput : softmax over 196 exercise labels
+//          embeddings    : (1, 128) L2-normalized
+// (Audit A: the compiled model.mil is truth — 196 classes. The 201 in
+// metadata.json inside the .mlmodelc is stale.)
 // The original trained ExerciseDetectionModel.mlmodelc (weights included,
 // unmodified) is embedded from the user's own app file and is the primary
-// detector. Its 201 output classes could not be mapped to exercise names
+// detector. Its 196 output classes could not be mapped to exercise names
 // from the extracted data (no label table in the bundle, exercises JSON,
 // strings or model.mil), so the UI shows the top class index + softmax
 // confidence and the user-selected exercise stays authoritative for
@@ -47,7 +49,7 @@ struct MovementEstimate {
     var dominantFrequencyHz: Double
     var dominantAxis: String
     var isModelBased: Bool
-    /// Top softmax class (0..<201) when model-based; name mapping unknown.
+    /// Top softmax class (0..<196) when model-based; name mapping unknown.
     var topClassIndex: Int? = nil
     var topClassConfidence: Double? = nil
     /// Runner-up class, for diagnostics / future label mapping.
@@ -86,9 +88,13 @@ final class ExerciseDetector: ExerciseDetecting {
         return estimateHeuristic(samples: samples)
     }
 
+    /// Number of exercise classes in the shared 196-class label space
+    /// (same space as RepCountModel's exLabelOutput and exInput 0...195).
+    static let classCount = 196
+
     /// Real inference: 100-sample (2 s) sliding window -> softmax over
-    /// 201 exercise classes. variantIdx is fed 0 (its exact semantics —
-    /// likely a model/orientation variant 0-9 — were not recoverable).
+    /// 196 exercise classes. variantIdx is fed 0 (its exact semantics —
+    /// a 0-9 FiLM-style variant gate; meaning not recoverable).
     private func classifyWithModel(_ model: MLModel, samples: [MotionSample]) -> MovementEstimate? {
         guard let motionInput = try? MLMultiArray(shape: [1, 100, 12], dataType: .float32),
               let variantIdx = try? MLMultiArray(shape: [1, 1], dataType: .float32) else { return nil }
@@ -106,7 +112,7 @@ final class ExerciseDetector: ExerciseDetecting {
         guard let provider,
               let output = try? model.prediction(from: provider),
               let scores = output.featureValue(for: "exLabelOutput")?.multiArrayValue,
-              scores.count > 1 else { return nil }
+              scores.count == Self.classCount else { return nil }
         var ranked: [(index: Int, value: Double)] = []
         ranked.reserveCapacity(scores.count)
         for i in 0..<scores.count {
