@@ -5,6 +5,7 @@ struct WorkoutView: View {
     @EnvironmentObject private var workoutStore: WorkoutStore
     @EnvironmentObject private var exerciseStore: ExerciseStore
     @EnvironmentObject private var phoneConnectivity: PhoneConnectivityManager
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     @State private var selectedMuscleIndex = 0
     @State private var activeWorkout: Workout?
@@ -32,26 +33,31 @@ struct WorkoutView: View {
                 .ignoresSafeArea()
                 .animation(.easeInOut(duration: 0.35), value: selectedMuscleIndex)
 
-                GymmiDuoSplit(spacing: 16) {
+                if horizontalSizeClass == .regular {
+                    HStack(alignment: .top, spacing: 16) {
+                        ScrollView {
+                            primaryContent
+                                .padding(.horizontal)
+                                .padding(.top, 8)
+                                .padding(.bottom, 16)
+                        }
+                        .frame(maxWidth: .infinity)
+
+                        ScrollView {
+                            secondaryContent
+                                .padding()
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                } else {
                     ScrollView {
-                        VStack(spacing: 20) {
-                            muscleCarouselSection
-                            actionButtonsRow
-                            if let active = workoutStore.activeWorkout {
-                                continueWorkoutCard(active)
-                            }
+                        VStack(alignment: .leading, spacing: 22) {
+                            primaryContent
+                            secondaryContent
                         }
                         .padding(.horizontal)
                         .padding(.top, 8)
-                        .padding(.bottom, 16)
-                    }
-                } secondary: {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 22) {
-                            myWeekTeaserCard
-                            templatesSection
-                        }
-                        .padding()
+                        .padding(.bottom, 24)
                     }
                 }
             }
@@ -85,6 +91,23 @@ struct WorkoutView: View {
                     startAndOpen(workout)
                 }
             }
+        }
+    }
+
+    private var primaryContent: some View {
+        VStack(spacing: 20) {
+            muscleCarouselSection
+            actionButtonsRow
+            if let active = workoutStore.activeWorkout {
+                continueWorkoutCard(active)
+            }
+        }
+    }
+
+    private var secondaryContent: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            myWeekTeaserCard
+            templatesSection
         }
     }
 
@@ -157,10 +180,9 @@ struct WorkoutView: View {
     private var actionButtonsRow: some View {
         HStack(spacing: 12) {
             Button {
-                startAndOpen(workoutStore.startWorkout(
-                    title: hebrew ? "אימון כוח" : "Strength Workout"))
+                startAndOpen(workoutStore.startWorkout(title: "Strength Workout"))
             } label: {
-                Text(hebrew ? "אימון ריק" : "Empty Workout")
+                Label("Start Workout", systemImage: "play.fill")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
