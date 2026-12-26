@@ -580,7 +580,7 @@ struct TemplateEditorView: View {
                 }
             }
             .sheet(isPresented: $showingPicker) {
-                ExerciseListView { exercise in
+                ExerciseListView(onSelect: { exercise in
                     var item = WorkoutTemplateItem(
                         exerciseSlug: exercise.slug,
                         exerciseName: exercise.name,
@@ -590,7 +590,7 @@ struct TemplateEditorView: View {
                     if exercise.isDistancePrimary { item.targetDistanceMeters = 40 }
                     template.items.append(item)
                     showingPicker = false
-                }
+                })
             }
         }
     }

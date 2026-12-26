@@ -70,7 +70,7 @@ struct ExerciseListView: View {
             VStack(spacing: 0) {
                 filterRows
                 List(items) { exercise in
-                    if let onSelectMultiple {
+                    if onSelectMultiple != nil {
                         let isSelected = selectedSlugs.contains(exercise.slug)
                         Button {
                             if isSelected {
