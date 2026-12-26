@@ -673,7 +673,7 @@ struct WorkoutDetailView: View {
             .contentShape(Rectangle())
             .onTapGesture { selectOnWatch(entry.wrappedValue) }
 
-            ForEach(entry.sets) { set in
+            ForEach(entry.wrappedValue.sets) { set in
                 setRow(entry: entry, set: set, exercise: exercise)
             }
 
