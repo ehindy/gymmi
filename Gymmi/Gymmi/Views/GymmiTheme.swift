@@ -1,32 +1,84 @@
 import SwiftUI
 
-/// Dark athletic design system + iPhone Duo adaptive layout helpers for Gymmi.
+/// Design system (original tokens, audit B) + iPhone Duo adaptive
+/// layout helpers for Gymmi.
 enum GymmiTheme {
-    static let background = Color(red: 0.08, green: 0.08, blue: 0.09)
-    static let surface = Color(red: 0.14, green: 0.14, blue: 0.15)
-    static let surfaceElevated = Color(red: 0.18, green: 0.18, blue: 0.20)
-    static let border = Color.white.opacity(0.06)
+    // Design tokens extracted from the original design catalog (audit B).
+    // Brand blue #4583D4; light bg #F4F4F4 / card #FFFFFF / grouped
+    // secondary #F6F6F6; dark bg #1C1C1E / grouped #2C2C2E / elevated
+    // #3A3A3C; berry (Pro purple) #713BB5; neon #A1ED00 / dark #A5FF01.
+    static let brandBlue = Color(red: 0x45 / 255, green: 0x83 / 255, blue: 0xD4 / 255)
+    static let berry = Color(red: 0x71 / 255, green: 0x3B / 255, blue: 0xB5 / 255)
+    static let neon = dynamic(
+        light: (0xA1, 0xED, 0x00), dark: (0xA5, 0xFF, 0x01))
 
-    static let accent = Color(red: 0.71, green: 1.00, blue: 0.10)
-    static let accentBlue = Color(red: 0.24, green: 0.78, blue: 1.00)
-    static let generatePurple = Color(red: 0.51, green: 0.27, blue: 0.91)
-    static let bronze = Color(red: 0.76, green: 0.58, blue: 0.41)
-    static let heartRed = Color(red: 0.95, green: 0.33, blue: 0.29)
-    static let volumePurple = Color(red: 0.60, green: 0.36, blue: 0.96)
+    static let background = dynamic(
+        light: (0xF4, 0xF4, 0xF4), dark: (0x1C, 0x1C, 0x1E))
+    static let surface = dynamic(
+        light: (0xFF, 0xFF, 0xFF), dark: (0x2C, 0x2C, 0x2E))
+    static let surfaceElevated = dynamic(
+        light: (0xF6, 0xF6, 0xF6), dark: (0x3A, 0x3A, 0x3C))
+    static let border = dynamic(
+        light: (0x3C, 0x3C, 0x43), dark: (0xEB, 0xEB, 0xF5)).opacity(0.14)
 
-    static let danger = Color(red: 0.91, green: 0.25, blue: 0.20)
-    static let warning = Color(red: 0.96, green: 0.66, blue: 0.22)
-    static let success = Color(red: 0.29, green: 0.72, blue: 0.22)
+    static let accent = neon
+    static let accentBlue = brandBlue
+    static let generatePurple = berry
+    static let bronze = Color(red: 0xAC / 255, green: 0x7F / 255, blue: 0x5E / 255)
+    static let heartRed = Color(red: 0xE0 / 255, green: 0x57 / 255, blue: 0x4F / 255)
+    static let volumePurple = Color(red: 0xAF / 255, green: 0x52 / 255, blue: 0xDE / 255)
 
-    static let textPrimary = Color.white
-    static let textSecondary = Color.white.opacity(0.62)
-    static let textTertiary = Color.white.opacity(0.38)
+    // Recovery colours (audit B): green/orange/red + dark variants.
+    static let recoveryGreen = Color(red: 0x4A / 255, green: 0xA7 / 255, blue: 0x3B / 255)
+    static let recoveryDarkGreen = Color(red: 0x27 / 255, green: 0x73 / 255, blue: 0x38 / 255)
+    static let recoveryOrange = Color(red: 0xE5 / 255, green: 0x91 / 255, blue: 0x19 / 255)
+    static let recoveryDarkOrange = Color(red: 0xDF / 255, green: 0x71 / 255, blue: 0x0C / 255)
+    static let recoveryRed = Color(red: 0xE0 / 255, green: 0x57 / 255, blue: 0x4F / 255)
+    static let recoveryDarkRed = Color(red: 0xDA / 255, green: 0x36 / 255, blue: 0x2D / 255)
+
+    // Calendar colours (WorkoutTab catalog, audit B).
+    static let calendarInternal = dynamic(
+        light: (0x61, 0xA2, 0xF8), dark: (0x77, 0xB2, 0xFF))
+    static let calendarInternalLight = Color(red: 0xA4 / 255, green: 0xC8 / 255, blue: 0xF8 / 255)
+    static let calendarExternal = dynamic(
+        light: (0xBE, 0x89, 0xD7), dark: (0xCE, 0x98, 0xE7))
+    static let calendarExternalLight = Color(red: 0xEE / 255, green: 0xC7 / 255, blue: 0xFF / 255)
+    static let calendarMissed = Color(red: 0xFF / 255, green: 0x59 / 255, blue: 0x59 / 255)
+
+    static let danger = recoveryRed
+    static let warning = recoveryOrange
+    static let success = recoveryGreen
+
+    static let textPrimary = dynamic(
+        light: (0x00, 0x00, 0x00), dark: (0xFF, 0xFF, 0xFF))
+    static let textSecondary = dynamic(
+        light: (0x3C, 0x3C, 0x43), dark: (0xEB, 0xEB, 0xF5)).opacity(0.60)
+    static let textTertiary = dynamic(
+        light: (0x3C, 0x3C, 0x43), dark: (0xEB, 0xEB, 0xF5)).opacity(0.30)
+
+    /// Light/dark dynamic colour from 0-255 components.
+    static func dynamic(light: (Int, Int, Int), dark: (Int, Int, Int)) -> Color {
+        #if canImport(UIKit)
+        return Color(uiColor: UIColor { traits in
+            let c = traits.userInterfaceStyle == .dark ? dark : light
+            return UIColor(
+                red: CGFloat(c.0) / 255, green: CGFloat(c.1) / 255,
+                blue: CGFloat(c.2) / 255, alpha: 1)
+        })
+        #else
+        return Color(
+            red: Double(dark.0) / 255, green: Double(dark.1) / 255,
+            blue: Double(dark.2) / 255)
+        #endif
+    }
 
     static func recoveryColor(_ fraction: Double) -> Color {
         switch fraction {
-        case 0.75...: return success
-        case 0.45..<0.75: return warning
-        default: return danger
+        case 0.9...: return recoveryGreen
+        case 0.75..<0.9: return recoveryDarkGreen
+        case 0.45..<0.75: return recoveryOrange
+        case 0.25..<0.45: return recoveryDarkOrange
+        default: return recoveryRed
         }
     }
 
@@ -87,7 +139,7 @@ struct RestTimerRing: View {
 
     var body: some View {
         ZStack {
-            Circle().stroke(Color.white.opacity(0.12), lineWidth: lineWidth)
+            Circle().stroke(GymmiTheme.textPrimary.opacity(0.12), lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: progress)
                 .stroke(GymmiTheme.accent, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))

@@ -44,6 +44,9 @@
 		00000000000000000000010E /* MotraImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000010D /* MotraImport.swift */; };
 		000000000000000000000202 /* RepCountModel.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000201 /* RepCountModel.mlmodelc */; };
 		000000000000000000000204 /* ExerciseDetectionModel.mlmodelc in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000203 /* ExerciseDetectionModel.mlmodelc */; };
+		000000000000000000000302 /* WorkoutGenerator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000301 /* WorkoutGenerator.swift */; };
+		000000000000000000000304 /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000303 /* NotificationManager.swift */; };
+		000000000000000000000306 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000305 /* Haptics.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -121,6 +124,9 @@
 		00000000000000000000010D /* MotraImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotraImport.swift; sourceTree = "<group>"; };
 		000000000000000000000201 /* RepCountModel.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = folder; path = RepCountModel.mlmodelc; sourceTree = "<group>"; };
 		000000000000000000000203 /* ExerciseDetectionModel.mlmodelc */ = {isa = PBXFileReference; lastKnownFileType = folder; path = ExerciseDetectionModel.mlmodelc; sourceTree = "<group>"; };
+		000000000000000000000301 /* WorkoutGenerator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutGenerator.swift; sourceTree = "<group>"; };
+		000000000000000000000303 /* NotificationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		000000000000000000000305 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -188,6 +194,9 @@
 				000000000000000000000109 /* GymmiAppIntents.swift */,
 				00000000000000000000010B /* RestCuePlayer.swift */,
 				00000000000000000000010D /* MotraImport.swift */,
+				000000000000000000000305 /* Haptics.swift */,
+				000000000000000000000303 /* NotificationManager.swift */,
+				000000000000000000000301 /* WorkoutGenerator.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -376,6 +385,9 @@
 				00000000000000000000010A /* GymmiAppIntents.swift in Sources */,
 				00000000000000000000010C /* RestCuePlayer.swift in Sources */,
 				00000000000000000000010E /* MotraImport.swift in Sources */,
+				000000000000000000000306 /* Haptics.swift in Sources */,
+				000000000000000000000304 /* NotificationManager.swift in Sources */,
+				000000000000000000000302 /* WorkoutGenerator.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

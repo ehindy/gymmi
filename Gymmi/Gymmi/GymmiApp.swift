@@ -2,9 +2,35 @@ import SwiftUI
 
 @main
 struct GymmiApp: App {
-    @StateObject private var exerciseStore = ExerciseStore()
-    @StateObject private var workoutStore = WorkoutStore()
+    @StateObject private var exerciseStore: ExerciseStore
+    @StateObject private var workoutStore: WorkoutStore
     @StateObject private var phoneConnectivity = PhoneConnectivityManager.shared
+
+    init() {
+        let exercises = ExerciseStore()
+        let workouts = WorkoutStore()
+        _exerciseStore = StateObject(wrappedValue: exercises)
+        _workoutStore = StateObject(wrappedValue: workouts)
+
+        // Siri/Shortcuts: observe synchronously so intents act on the
+        // real store and can report the actual outcome.
+        NotificationCenter.default.addObserver(
+            forName: .gymmiShortcut, object: nil, queue: nil
+        ) { notification in
+            guard let raw = notification.userInfo?["action"] as? String,
+                  let action = GymmiShortcutAction(rawValue: raw) else { return }
+            MainActor.assumeIsolated {
+                let result: String
+                switch action {
+                case .start: result = workouts.startWorkoutFromShortcut()
+                case .logNextSet: result = workouts.logNextSetFromShortcut()
+                case .end: result = workouts.endActiveWorkoutFromShortcut()
+                }
+                UserDefaults.standard.set(
+                    result, forKey: GymmiShortcutAction.resultDefaultsKey)
+            }
+        }
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -24,7 +50,15 @@ struct GymmiApp: App {
                     }
                     phoneConnectivity.activate()
                 }
-                .preferredColorScheme(.dark)
+                .preferredColorScheme(colorScheme)
+        }
+    }
+
+    private var colorScheme: ColorScheme? {
+        switch workoutStore.theme {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
         }
     }
 }

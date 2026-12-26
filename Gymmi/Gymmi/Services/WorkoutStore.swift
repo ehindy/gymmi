@@ -14,6 +14,21 @@ final class WorkoutStore: ObservableObject {
     @Published var weeklyMinutesGoal: Int = 100 { didSet { savePrefs() } }
     @Published var profileDisplayName: String = "Gymmi Athlete" { didSet { savePrefs() } }
     @Published var profileHandle: String = "@gymmi" { didSet { savePrefs() } }
+    @Published var favoriteSlugs: Set<String> = [] { didSet { savePrefs() } }
+    @Published var excludedSlugs: Set<String> = [] { didSet { savePrefs() } }
+    @Published var theme: AppTheme = .dark { didSet { savePrefs() } }
+    @Published var hapticsEnabled: Bool = true {
+        didSet { GymmiHaptics.enabled = hapticsEnabled; savePrefs() }
+    }
+    @Published var restAlarmEnabled: Bool = true { didSet { savePrefs() } }
+    @Published var workoutReminderEnabled: Bool = false { didSet { savePrefs(); rescheduleReminder() } }
+    @Published var reminderHour: Int = 18 { didSet { savePrefs(); rescheduleReminder() } }
+    @Published var reminderMinute: Int = 0 { didSet { savePrefs(); rescheduleReminder() } }
+
+    var distanceUnitValue: DistanceUnit {
+        get { distanceUnit.lowercased() == "mi" ? .mi : .km }
+        set { distanceUnit = newValue.label }
+    }
 
     private var docsURL: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
@@ -31,6 +46,46 @@ final class WorkoutStore: ObservableObject {
         var weeklyMinutesGoal: Int = 100
         var profileDisplayName: String = "Gymmi Athlete"
         var profileHandle: String = "@gymmi"
+        var favoriteSlugs: [String] = []
+        var excludedSlugs: [String] = []
+        var theme: AppTheme = .dark
+        var hapticsEnabled: Bool = true
+        var restAlarmEnabled: Bool = true
+        var workoutReminderEnabled: Bool = false
+        var reminderHour: Int = 18
+        var reminderMinute: Int = 0
+
+        enum CodingKeys: String, CodingKey {
+            case weightUnit, distanceUnit, startWeekOnSunday, preferHebrew
+            case defaultRestSeconds, weeklyMinutesGoal, profileDisplayName
+            case profileHandle, favoriteSlugs, excludedSlugs, theme
+            case hapticsEnabled, restAlarmEnabled, workoutReminderEnabled
+            case reminderHour, reminderMinute
+        }
+
+        init() {}
+
+        // Tolerant decoding: prefs files written by older builds miss
+        // newer keys and must not reset the user's settings.
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            weightUnit = try c.decodeIfPresent(WeightUnit.self, forKey: .weightUnit) ?? .kg
+            distanceUnit = try c.decodeIfPresent(String.self, forKey: .distanceUnit) ?? "Km"
+            startWeekOnSunday = try c.decodeIfPresent(Bool.self, forKey: .startWeekOnSunday) ?? true
+            preferHebrew = try c.decodeIfPresent(Bool.self, forKey: .preferHebrew) ?? true
+            defaultRestSeconds = try c.decodeIfPresent(Int.self, forKey: .defaultRestSeconds) ?? 90
+            weeklyMinutesGoal = try c.decodeIfPresent(Int.self, forKey: .weeklyMinutesGoal) ?? 100
+            profileDisplayName = try c.decodeIfPresent(String.self, forKey: .profileDisplayName) ?? "Gymmi Athlete"
+            profileHandle = try c.decodeIfPresent(String.self, forKey: .profileHandle) ?? "@gymmi"
+            favoriteSlugs = try c.decodeIfPresent([String].self, forKey: .favoriteSlugs) ?? []
+            excludedSlugs = try c.decodeIfPresent([String].self, forKey: .excludedSlugs) ?? []
+            theme = try c.decodeIfPresent(AppTheme.self, forKey: .theme) ?? .dark
+            hapticsEnabled = try c.decodeIfPresent(Bool.self, forKey: .hapticsEnabled) ?? true
+            restAlarmEnabled = try c.decodeIfPresent(Bool.self, forKey: .restAlarmEnabled) ?? true
+            workoutReminderEnabled = try c.decodeIfPresent(Bool.self, forKey: .workoutReminderEnabled) ?? false
+            reminderHour = try c.decodeIfPresent(Int.self, forKey: .reminderHour) ?? 18
+            reminderMinute = try c.decodeIfPresent(Int.self, forKey: .reminderMinute) ?? 0
+        }
     }
 
     init() {
@@ -53,7 +108,22 @@ final class WorkoutStore: ObservableObject {
             weeklyMinutesGoal = prefs.weeklyMinutesGoal
             profileDisplayName = prefs.profileDisplayName
             profileHandle = prefs.profileHandle
+            favoriteSlugs = Set(prefs.favoriteSlugs)
+            excludedSlugs = Set(prefs.excludedSlugs)
+            theme = prefs.theme
+            hapticsEnabled = prefs.hapticsEnabled
+            restAlarmEnabled = prefs.restAlarmEnabled
+            workoutReminderEnabled = prefs.workoutReminderEnabled
+            reminderHour = prefs.reminderHour
+            reminderMinute = prefs.reminderMinute
         }
+        GymmiHaptics.enabled = hapticsEnabled
+    }
+
+    private func rescheduleReminder() {
+        NotificationManager.shared.scheduleWorkoutReminder(
+            enabled: workoutReminderEnabled, hour: reminderHour,
+            minute: reminderMinute, hebrew: preferHebrew)
     }
 
     private func save() {
@@ -69,16 +139,23 @@ final class WorkoutStore: ObservableObject {
     }
 
     private func savePrefs() {
-        let prefs = Prefs(
-            weightUnit: weightUnit,
-            distanceUnit: distanceUnit,
-            startWeekOnSunday: startWeekOnSunday,
-            preferHebrew: preferHebrew,
-            defaultRestSeconds: defaultRestSeconds,
-            weeklyMinutesGoal: weeklyMinutesGoal,
-            profileDisplayName: profileDisplayName,
-            profileHandle: profileHandle
-        )
+        var prefs = Prefs()
+        prefs.weightUnit = weightUnit
+        prefs.distanceUnit = distanceUnit
+        prefs.startWeekOnSunday = startWeekOnSunday
+        prefs.preferHebrew = preferHebrew
+        prefs.defaultRestSeconds = defaultRestSeconds
+        prefs.weeklyMinutesGoal = weeklyMinutesGoal
+        prefs.profileDisplayName = profileDisplayName
+        prefs.profileHandle = profileHandle
+        prefs.favoriteSlugs = Array(favoriteSlugs).sorted()
+        prefs.excludedSlugs = Array(excludedSlugs).sorted()
+        prefs.theme = theme
+        prefs.hapticsEnabled = hapticsEnabled
+        prefs.restAlarmEnabled = restAlarmEnabled
+        prefs.workoutReminderEnabled = workoutReminderEnabled
+        prefs.reminderHour = reminderHour
+        prefs.reminderMinute = reminderMinute
         if let data = try? JSONEncoder().encode(prefs) {
             try? data.write(to: prefsURL, options: .atomic)
         }
@@ -93,12 +170,36 @@ final class WorkoutStore: ObservableObject {
     }
 
     @discardableResult
-    func startWorkout(from template: WorkoutTemplate) -> Workout {
-        let entries = template.items.map { item in
-            let sets = (0..<max(1, item.targetSets)).map { _ in
-                WorkoutSet(weightKg: 0, reps: item.targetReps, completed: false)
+    func startWorkout(from template: WorkoutTemplate, exerciseStore: ExerciseStore? = nil) -> Workout {
+        // Superset groups in the template become shared superset ids.
+        var groupIds: [Int: UUID] = [:]
+        let entries = template.items.map { item -> WorkoutEntry in
+            let exercise = exerciseStore?.exercise(slug: item.exerciseSlug)
+            let sets = (0..<max(1, item.targetSets)).map { _ -> WorkoutSet in
+                var set: WorkoutSet
+                if let exercise {
+                    set = prefillSet(for: exercise)
+                } else {
+                    set = WorkoutSet()
+                }
+                if let targetWeight = item.targetWeightKg { set.weightKg = targetWeight }
+                set.reps = item.targetReps
+                if let seconds = item.targetSeconds {
+                    set.durationSeconds = TimeInterval(seconds)
+                }
+                if let meters = item.targetDistanceMeters {
+                    set.distanceMeters = meters
+                }
+                set.completed = false
+                return set
             }
-            return WorkoutEntry(exerciseSlug: item.exerciseSlug, exerciseName: item.exerciseName, sets: sets)
+            var entry = WorkoutEntry(exerciseSlug: item.exerciseSlug, exerciseName: item.exerciseName, sets: sets)
+            entry.volumeMultiplier = exercise?.doubleWeightMultiplier
+            if let group = item.supersetGroup {
+                if groupIds[group] == nil { groupIds[group] = UUID() }
+                entry.supersetId = groupIds[group]
+            }
+            return entry
         }
         let workout = Workout(
             title: template.name,
@@ -127,6 +228,258 @@ final class WorkoutStore: ObservableObject {
 
     func deleteTemplate(id: UUID) {
         templates.removeAll { $0.id == id }
+    }
+
+    func addTemplate(_ template: WorkoutTemplate) {
+        templates.insert(template, at: 0)
+    }
+
+    func updateTemplate(_ template: WorkoutTemplate) {
+        guard let idx = templates.firstIndex(where: { $0.id == template.id }) else { return }
+        templates[idx] = template
+    }
+
+    @discardableResult
+    func duplicateTemplate(_ template: WorkoutTemplate) -> WorkoutTemplate {
+        var copy = template
+        copy.id = UUID()
+        copy.name = template.name + (preferHebrew ? " (עותק)" : " (Copy)")
+        copy.createdAt = Date()
+        templates.insert(copy, at: 0)
+        return copy
+    }
+
+    /// Save a logged workout as a reusable template.
+    @discardableResult
+    func saveAsTemplate(_ workout: Workout, name: String? = nil) -> WorkoutTemplate {
+        var groupNumbers: [UUID: Int] = [:]
+        let items = workout.entries.map { entry -> WorkoutTemplateItem in
+            let working = entry.sets.filter { $0.kind.countsTowardVolume }
+            let first = working.first ?? entry.sets.first
+            var item = WorkoutTemplateItem(
+                exerciseSlug: entry.exerciseSlug,
+                exerciseName: entry.exerciseName,
+                targetSets: max(1, working.count),
+                targetReps: first?.reps ?? 10)
+            item.targetWeightKg = first?.weightKg
+            if let seconds = first?.durationSeconds { item.targetSeconds = Int(seconds) }
+            item.targetDistanceMeters = first?.distanceMeters
+            if let supersetId = entry.supersetId {
+                if groupNumbers[supersetId] == nil {
+                    groupNumbers[supersetId] = groupNumbers.count + 1
+                }
+                item.supersetGroup = groupNumbers[supersetId]
+            }
+            return item
+        }
+        let template = WorkoutTemplate(
+            name: name ?? workout.title,
+            subtitle: preferHebrew ? "נשמר מאימון" : "Saved from workout",
+            estimatedMinutes: max(15, Int(workout.duration / 60)),
+            items: items,
+            createdAt: Date())
+        templates.insert(template, at: 0)
+        return template
+    }
+
+    /// Generate a real local workout (rule-based; see WorkoutGenerator).
+    @discardableResult
+    func generateWorkout(options: WorkoutGeneratorOptions, exerciseStore: ExerciseStore) -> Workout {
+        let workout = WorkoutGenerator.generate(
+            options: options, exerciseStore: exerciseStore, workoutStore: self)
+        workouts.insert(workout, at: 0)
+        return workout
+    }
+
+    // MARK: - Favorites / excluded
+
+    func isFavorite(_ slug: String) -> Bool { favoriteSlugs.contains(slug) }
+    func toggleFavorite(_ slug: String) {
+        if favoriteSlugs.contains(slug) { favoriteSlugs.remove(slug) }
+        else { favoriteSlugs.insert(slug) }
+    }
+    func isExcluded(_ slug: String) -> Bool { excludedSlugs.contains(slug) }
+    func toggleExcluded(_ slug: String) {
+        if excludedSlugs.contains(slug) { excludedSlugs.remove(slug) }
+        else { excludedSlugs.insert(slug) }
+    }
+
+    // MARK: - Exercise history, PRs, prefill
+
+    /// How many workouts include each exercise slug (familiarity).
+    func exerciseUseCounts() -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for workout in workouts {
+            for slug in Set(workout.entries.map(\.exerciseSlug)) {
+                counts[slug, default: 0] += 1
+            }
+        }
+        return counts
+    }
+
+    /// Past performances of one exercise, newest first.
+    func exerciseHistory(slug: String) -> [(workout: Workout, entry: WorkoutEntry)] {
+        workouts
+            .sorted { $0.date > $1.date }
+            .compactMap { workout in
+                workout.entries.first { $0.exerciseSlug == slug }
+                    .map { (workout: workout, entry: $0) }
+            }
+    }
+
+    struct ExerciseRecords {
+        var maxWeightKg: Double = 0
+        var maxReps: Int = 0
+        var maxDurationSeconds: Double = 0
+        var maxDistanceMeters: Double = 0
+        var bestSetVolumeKg: Double = 0
+        var estimatedOneRepMaxKg: Double = 0
+        var totalCompletedSets: Int = 0
+        var lastPerformedAt: Date?
+    }
+
+    /// Personal records + estimated 1RM (Epley) from the local log.
+    func records(slug: String) -> ExerciseRecords {
+        var result = ExerciseRecords()
+        for (workout, entry) in exerciseHistory(slug: slug) {
+            let done = entry.sets.filter { $0.completed && $0.kind.countsTowardVolume }
+            guard !done.isEmpty else { continue }
+            if result.lastPerformedAt == nil { result.lastPerformedAt = workout.date }
+            result.totalCompletedSets += done.count
+            for set in done {
+                result.maxWeightKg = max(result.maxWeightKg, set.weightKg)
+                result.maxReps = max(result.maxReps, set.reps)
+                result.maxDurationSeconds = max(result.maxDurationSeconds, set.durationSeconds ?? 0)
+                result.maxDistanceMeters = max(result.maxDistanceMeters, set.distanceMeters ?? 0)
+                result.bestSetVolumeKg = max(
+                    result.bestSetVolumeKg,
+                    set.volumeKg * (entry.volumeMultiplier ?? 1))
+                if set.weightKg > 0 && set.reps > 0 {
+                    // Epley: 1RM = w * (1 + reps/30)
+                    let estimate = set.weightKg * (1 + Double(min(set.reps, 30)) / 30)
+                    result.estimatedOneRepMaxKg = max(result.estimatedOneRepMaxKg, estimate)
+                }
+            }
+        }
+        return result
+    }
+
+    /// Most recent completed sets for an exercise (for prefill and
+    /// "previous performance" display).
+    func lastPerformance(slug: String, excludingWorkoutId: UUID? = nil) -> [WorkoutSet] {
+        for (workout, entry) in exerciseHistory(slug: slug) {
+            if let excludingWorkoutId, workout.id == excludingWorkoutId { continue }
+            let done = entry.sets.filter { $0.completed && $0.kind.countsTowardVolume }
+            if !done.isEmpty { return done }
+        }
+        return []
+    }
+
+    /// A new set prefilled from the previous performance of this
+    /// exercise, else from the library default weight (lbs) and a
+    /// metric-appropriate target. Original behaviour: "remembers
+    /// previously used weights"; defaults before any history exists.
+    func prefillSet(for exercise: Exercise, excludingWorkoutId: UUID? = nil) -> WorkoutSet {
+        if let last = lastPerformance(slug: exercise.slug, excludingWorkoutId: excludingWorkoutId).last {
+            var set = WorkoutSet(
+                weightKg: last.weightKg,
+                reps: last.reps,
+                completed: false,
+                restSeconds: last.restSeconds,
+                durationSeconds: last.durationSeconds,
+                distanceMeters: last.distanceMeters)
+            if exercise.isTimePrimary && set.durationSeconds == nil { set.durationSeconds = 45 }
+            if exercise.isDistancePrimary && set.distanceMeters == nil { set.distanceMeters = 40 }
+            if exercise.isRepsPrimary && set.reps == 0 { set.reps = 10 }
+            return set
+        }
+        var set = WorkoutSet(weightKg: exercise.defaultWeightKg, reps: 10, completed: false)
+        if exercise.isTimePrimary {
+            set.reps = 0
+            set.durationSeconds = 45
+        }
+        if exercise.isDistancePrimary {
+            set.reps = 0
+            set.distanceMeters = 40
+        }
+        if !exercise.allowsExternalWeight { set.weightKg = 0 }
+        return set
+    }
+
+    /// Rough calorie estimate from calC when no measured value exists.
+    /// The original formula is not recoverable; this is Gymmi's labelled
+    /// estimate only (coefficient x work units).
+    func estimatedCalories(for workout: Workout, exerciseStore: ExerciseStore) -> Double {
+        var total = 0.0
+        for entry in workout.entries {
+            guard let exercise = exerciseStore.exercise(slug: entry.exerciseSlug) else { continue }
+            let coeff = exercise.calorieCoefficientValue
+            for set in entry.sets where set.completed && set.kind.countsTowardVolume {
+                if set.reps > 0 {
+                    total += coeff * Double(set.reps) * 0.6
+                } else if let seconds = set.durationSeconds, seconds > 0 {
+                    total += coeff * (seconds / 60) * 6
+                } else if let meters = set.distanceMeters, meters > 0 {
+                    total += coeff * meters * 0.05
+                }
+            }
+        }
+        return total
+    }
+
+    // MARK: - Active workout (Siri / Shortcuts)
+
+    var activeWorkout: Workout? {
+        workouts.filter { $0.finishedAt == nil }
+            .max { $0.date < $1.date }
+    }
+
+    /// Log the next uncompleted set of the active workout.
+    /// Returns a human-readable result for the Siri dialog.
+    func logNextSetFromShortcut() -> String {
+        guard var workout = activeWorkout else {
+            return preferHebrew ? "אין אימון פעיל ב־Gymmi." : "No active Gymmi workout."
+        }
+        for entryIndex in workout.entries.indices {
+            if let setIndex = workout.entries[entryIndex].sets.firstIndex(where: { !$0.completed }) {
+                workout.entries[entryIndex].sets[setIndex].completed = true
+                update(workout)
+                if restAlarmEnabled {
+                    NotificationManager.shared.scheduleRestEnd(
+                        after: defaultRestSeconds, hebrew: preferHebrew)
+                }
+                let name = workout.entries[entryIndex].exerciseName
+                return preferHebrew
+                    ? "נרשם סט של \(name). מנוחה של \(defaultRestSeconds) שניות."
+                    : "Logged a set of \(name). Resting \(defaultRestSeconds) seconds."
+            }
+        }
+        return preferHebrew
+            ? "כל הסטים באימון הפעיל כבר נרשמו."
+            : "All sets in the active workout are already logged."
+    }
+
+    func endActiveWorkoutFromShortcut() -> String {
+        guard var workout = activeWorkout else {
+            return preferHebrew ? "אין אימון פעיל ב־Gymmi." : "No active Gymmi workout."
+        }
+        workout.finishedAt = Date()
+        update(workout)
+        NotificationManager.shared.cancelRestEnd()
+        let start = workout.date
+        let end = workout.finishedAt ?? Date()
+        Task { _ = await HealthKitManager.shared.saveStrengthWorkout(start: start, end: end) }
+        return preferHebrew ? "האימון ב־Gymmi הסתיים ונשמר." : "Your Gymmi workout has been saved."
+    }
+
+    func startWorkoutFromShortcut() -> String {
+        if let active = activeWorkout {
+            return preferHebrew
+                ? "כבר יש אימון פעיל ב־Gymmi: \(active.title)."
+                : "A Gymmi workout is already active: \(active.title)."
+        }
+        _ = startWorkout(title: preferHebrew ? "אימון כוח" : "Strength Workout")
+        return preferHebrew ? "מתחיל אימון ב־Gymmi." : "Starting your Gymmi workout."
     }
 
     // MARK: - Calendar, Streak & Recovery
@@ -190,7 +543,7 @@ final class WorkoutStore: ObservableObject {
 
         for workout in workouts where workout.date >= cutoff {
             for entry in workout.entries {
-                let doneCount = entry.sets.filter { $0.completed && !$0.isWarmup }.count
+                let doneCount = entry.sets.filter { $0.completed && $0.kind.countsTowardVolume }.count
                 guard doneCount > 0, let ex = exerciseStore.exercise(slug: entry.exerciseSlug) else { continue }
                 let elapsedHours = max(0, now.timeIntervalSince(workout.date) / 3600.0)
 

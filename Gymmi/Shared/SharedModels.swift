@@ -17,11 +17,11 @@ struct WatchExercise: Codable, Identifiable, Hashable {
     static let starters: [WatchExercise] = [
         WatchExercise(slug: "barbellBenchPress", name: "Bench Press", primaryMuscle: "chest", targetReps: 10, targetSets: 4),
         WatchExercise(slug: "barbellBackSquat", name: "Back Squat", primaryMuscle: "quadriceps", targetReps: 8, targetSets: 4),
-        WatchExercise(slug: "deadlift", name: "Deadlift", primaryMuscle: "glutes", targetReps: 5, targetSets: 3),
+        WatchExercise(slug: "barbellDeadlift", name: "Barbell Deadlift", primaryMuscle: "glutes", targetReps: 5, targetSets: 3),
         WatchExercise(slug: "dumbbellBicepCurl", name: "Bicep Curl", primaryMuscle: "biceps", targetReps: 12, targetSets: 3),
         WatchExercise(slug: "pushUp", name: "Push-Up", primaryMuscle: "chest", targetReps: 15, targetSets: 3),
         WatchExercise(slug: "pullUp", name: "Pull-Up", primaryMuscle: "lats", targetReps: 8, targetSets: 3),
-        WatchExercise(slug: "overheadPress", name: "Overhead Press", primaryMuscle: "shoulders", targetReps: 10, targetSets: 3),
+        WatchExercise(slug: "dumbbellOverheadPress", name: "Dumbbell Shoulder Press", primaryMuscle: "shoulders", targetReps: 10, targetSets: 3),
         WatchExercise(slug: "jumpRope", name: "Jump Rope", primaryMuscle: "calves", targetReps: 100, targetSets: 3)
     ]
 }

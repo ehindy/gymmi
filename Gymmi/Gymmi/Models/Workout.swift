@@ -12,12 +12,98 @@ enum WeightUnit: String, Codable, CaseIterable {
     var label: String { rawValue }
 
     func format(_ kg: Double) -> String {
-        let value = self == .kg ? kg : kg * 2.20462
+        let value = displayValue(kg: kg)
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 1
         let num = formatter.string(from: NSNumber(value: value)) ?? "\(Int(value))"
         return "\(num) \(label)"
+    }
+
+    /// Value shown in the UI for a stored kg amount.
+    func displayValue(kg: Double) -> Double { self == .kg ? kg : kg * 2.20462 }
+    /// Stored kg for a value entered in this unit.
+    func kg(fromDisplay value: Double) -> Double { self == .kg ? value : value / 2.20462 }
+    /// Sensible stepper increment in display units.
+    var step: Double { self == .kg ? 2.5 : 5 }
+}
+
+/// Distance unit preference, kept separate from weight units
+/// (original had separate Weight Units / Distance Units settings).
+enum DistanceUnit: String, Codable, CaseIterable {
+    case km
+    case mi
+
+    var label: String { self == .km ? "Km" : "Mi" }
+
+    func format(meters: Double) -> String {
+        if meters < 1000 && self == .km { return "\(Int(meters.rounded())) m" }
+        let value = self == .km ? meters / 1000 : meters / 1609.344
+        return String(format: "%.2f %@", value, label.lowercased())
+    }
+
+    func displayValue(meters: Double) -> Double {
+        self == .km ? meters : meters * 3.28084 // metres or feet for set entry
+    }
+    var entryLabel: String { self == .km ? "m" : "ft" }
+    func meters(fromEntry value: Double) -> Double {
+        self == .km ? value : value / 3.28084
+    }
+}
+
+enum AppTheme: String, Codable, CaseIterable {
+    case system
+    case light
+    case dark
+}
+
+/// Set phase/type. Warm-up (WU) and cool-down (CD) sets are excluded
+/// from volume/progressive-overload stats, matching the original copy;
+/// drop sets count as working sets.
+enum SetKind: String, Codable, CaseIterable {
+    case normal
+    case warmup
+    case cooldown
+    case drop
+
+    var badge: String? {
+        switch self {
+        case .normal: return nil
+        case .warmup: return "WU"
+        case .cooldown: return "CD"
+        case .drop: return "DS"
+        }
+    }
+    var hebrewName: String {
+        switch self {
+        case .normal: return "רגיל"
+        case .warmup: return "חימום"
+        case .cooldown: return "שחרור"
+        case .drop: return "דרופ סט"
+        }
+    }
+    var englishName: String {
+        switch self {
+        case .normal: return "Normal"
+        case .warmup: return "Warm Up"
+        case .cooldown: return "Cool Down"
+        case .drop: return "Drop Set"
+        }
+    }
+    var countsTowardVolume: Bool { self == .normal || self == .drop }
+}
+
+/// Perceived effort / RPE 1...10 labels (original effort scale copy:
+/// Easy / Moderate / Hard / Very hard / All Out).
+enum EffortScale {
+    static func label(_ value: Int, hebrew: Bool) -> String {
+        switch value {
+        case ...3: return hebrew ? "קל" : "Easy"
+        case 4...5: return hebrew ? "בינוני" : "Moderate"
+        case 6...7: return hebrew ? "קשה" : "Hard"
+        case 8...9: return hebrew ? "קשה מאוד" : "Very hard"
+        default: return hebrew ? "מקסימום" : "All Out"
+        }
     }
 }
 
@@ -119,9 +205,21 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
     /// Set duration / distance when known (cardio sets, imported workouts).
     var durationSeconds: TimeInterval?
     var distanceMeters: Double?
+    /// Set type; nil in old logs = derive from isWarmup.
+    var setKind: SetKind?
+    /// Per-set RPE/effort 1...10 when recorded.
+    var rpe: Int?
+
+    var kind: SetKind {
+        get { setKind ?? (isWarmup ? .warmup : .normal) }
+        set {
+            setKind = newValue
+            isWarmup = newValue == .warmup
+        }
+    }
 
     var volumeKg: Double {
-        (completed && !isWarmup) ? weightKg * Double(reps) : 0
+        (completed && kind.countsTowardVolume) ? weightKg * Double(reps) : 0
     }
 
     init(
@@ -133,7 +231,9 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
         isPersonalRecord: Bool = false,
         restSeconds: TimeInterval? = nil,
         durationSeconds: TimeInterval? = nil,
-        distanceMeters: Double? = nil
+        distanceMeters: Double? = nil,
+        setKind: SetKind? = nil,
+        rpe: Int? = nil
     ) {
         self.id = id
         self.weightKg = weightKg
@@ -144,10 +244,12 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
         self.restSeconds = restSeconds
         self.durationSeconds = durationSeconds
         self.distanceMeters = distanceMeters
+        self.setKind = setKind
+        self.rpe = rpe
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, weightKg, reps, completed, isWarmup, isPersonalRecord, restSeconds, durationSeconds, distanceMeters
+        case id, weightKg, reps, completed, isWarmup, isPersonalRecord, restSeconds, durationSeconds, distanceMeters, setKind, rpe
     }
 
     init(from decoder: Decoder) throws {
@@ -161,6 +263,8 @@ struct WorkoutSet: Codable, Identifiable, Hashable {
         restSeconds = try c.decodeIfPresent(TimeInterval.self, forKey: .restSeconds)
         durationSeconds = try c.decodeIfPresent(TimeInterval.self, forKey: .durationSeconds)
         distanceMeters = try c.decodeIfPresent(Double.self, forKey: .distanceMeters)
+        setKind = try c.decodeIfPresent(SetKind.self, forKey: .setKind)
+        rpe = try c.decodeIfPresent(Int.self, forKey: .rpe)
     }
 }
 
@@ -169,6 +273,20 @@ struct WorkoutEntry: Codable, Identifiable, Hashable {
     var exerciseSlug: String
     var exerciseName: String
     var sets: [WorkoutSet] = [WorkoutSet()]
+    /// Entries sharing a supersetId form a superset (nil = standalone).
+    /// Optional so old workout logs decode unchanged.
+    var supersetId: UUID?
+    /// Per-exercise note.
+    var note: String?
+    /// Per-exercise rest override in seconds.
+    var restSeconds: Int?
+    /// tvl double-weight multiplier captured from the exercise library
+    /// (2 = weight logged per hand, doubled for volume). nil = 1.
+    var volumeMultiplier: Double?
+
+    var entryVolumeKg: Double {
+        sets.reduce(0) { $0 + $1.volumeKg } * (volumeMultiplier ?? 1)
+    }
 }
 
 /// One real heart-rate measurement (from the watch). Never synthesized.
@@ -309,10 +427,12 @@ struct Workout: Codable, Identifiable, Hashable {
     var totalSets: Int { entries.reduce(0) { $0 + $1.sets.count } }
     var completedSets: Int { entries.reduce(0) { $0 + $1.sets.filter(\.completed).count } }
     var totalReps: Int {
-        entries.flatMap(\.sets).filter { $0.completed && !$0.isWarmup }.reduce(0) { $0 + $1.reps }
+        entries.flatMap(\.sets).filter { $0.completed && $0.kind.countsTowardVolume }.reduce(0) { $0 + $1.reps }
     }
+    /// Total Volume Lifted, honouring the tvl double-weight multiplier
+    /// captured on each entry.
     var totalVolumeKg: Double {
-        entries.flatMap(\.sets).reduce(0) { $0 + $1.volumeKg }
+        entries.reduce(0) { $0 + $1.entryVolumeKg }
     }
     var averageRestSeconds: TimeInterval {
         let rests = entries.flatMap(\.sets).compactMap(\.restSeconds).filter { $0 > 0 }
@@ -343,6 +463,12 @@ struct WorkoutTemplateItem: Codable, Identifiable, Hashable {
     var exerciseName: String
     var targetSets: Int = 3
     var targetReps: Int = 10
+    /// Optional targets (nil in old templates).
+    var targetWeightKg: Double?
+    var targetSeconds: Int?
+    var targetDistanceMeters: Double?
+    /// Items sharing a group number form a superset in the template.
+    var supersetGroup: Int?
 }
 
 struct WorkoutTemplate: Codable, Identifiable, Hashable {
@@ -351,6 +477,8 @@ struct WorkoutTemplate: Codable, Identifiable, Hashable {
     var subtitle: String
     var estimatedMinutes: Int
     var items: [WorkoutTemplateItem]
+    var isFavorite: Bool?
+    var createdAt: Date?
 
     static let defaults: [WorkoutTemplate] = [
         WorkoutTemplate(
@@ -359,7 +487,7 @@ struct WorkoutTemplate: Codable, Identifiable, Hashable {
             estimatedMinutes: 50,
             items: [
                 WorkoutTemplateItem(exerciseSlug: "barbellBenchPress", exerciseName: "Bench Press", targetSets: 4, targetReps: 8),
-                WorkoutTemplateItem(exerciseSlug: "overheadPress", exerciseName: "Overhead Press", targetSets: 3, targetReps: 10),
+                WorkoutTemplateItem(exerciseSlug: "dumbbellOverheadPress", exerciseName: "Dumbbell Shoulder Press", targetSets: 3, targetReps: 10),
                 WorkoutTemplateItem(exerciseSlug: "pushUp", exerciseName: "Push-Up", targetSets: 3, targetReps: 15)
             ]
         ),
@@ -369,7 +497,9 @@ struct WorkoutTemplate: Codable, Identifiable, Hashable {
             estimatedMinutes: 45,
             items: [
                 WorkoutTemplateItem(exerciseSlug: "pullUp", exerciseName: "Pull-Up", targetSets: 3, targetReps: 8),
-                WorkoutTemplateItem(exerciseSlug: "dumbbellBicepCurl", exerciseName: "Bicep Curl", targetSets: 3, targetReps: 12)
+                WorkoutTemplateItem(exerciseSlug: "barbellBentoverRow", exerciseName: "Barbell Bent Over Row", targetSets: 4, targetReps: 8),
+                WorkoutTemplateItem(exerciseSlug: "latPulldown", exerciseName: "Lat Pulldown", targetSets: 3, targetReps: 12),
+                WorkoutTemplateItem(exerciseSlug: "dumbbellBicepCurl", exerciseName: "Dumbbell Bicep Curl", targetSets: 3, targetReps: 12)
             ]
         ),
         WorkoutTemplate(
@@ -377,8 +507,44 @@ struct WorkoutTemplate: Codable, Identifiable, Hashable {
             subtitle: "Quads • Hamstrings • Glutes",
             estimatedMinutes: 55,
             items: [
-                WorkoutTemplateItem(exerciseSlug: "barbellBackSquat", exerciseName: "Back Squat", targetSets: 4, targetReps: 6),
-                WorkoutTemplateItem(exerciseSlug: "deadlift", exerciseName: "Deadlift", targetSets: 3, targetReps: 5)
+                WorkoutTemplateItem(exerciseSlug: "barbellBackSquat", exerciseName: "Barbell Back Squat", targetSets: 4, targetReps: 6),
+                WorkoutTemplateItem(exerciseSlug: "barbellRomanianDeadlift", exerciseName: "Barbell Romanian Deadlift", targetSets: 3, targetReps: 8),
+                WorkoutTemplateItem(exerciseSlug: "legPress", exerciseName: "Leg Press", targetSets: 3, targetReps: 12)
+            ]
+        ),
+        // Extra local starter templates (the original 500+ pre-made
+        // templates were server-side and are not recoverable; these are
+        // Gymmi's own, built from verified library slugs).
+        WorkoutTemplate(
+            name: "Full Body",
+            subtitle: "Squat • Press • Row",
+            estimatedMinutes: 60,
+            items: [
+                WorkoutTemplateItem(exerciseSlug: "gobletSquat", exerciseName: "Dumbbell Goblet Squat", targetSets: 3, targetReps: 10),
+                WorkoutTemplateItem(exerciseSlug: "dumbbellBenchPress", exerciseName: "Dumbbell Bench Press", targetSets: 3, targetReps: 10),
+                WorkoutTemplateItem(exerciseSlug: "benchSupportedDumbbellRow", exerciseName: "Dumbbell Single-Arm Row", targetSets: 3, targetReps: 10),
+                WorkoutTemplateItem(exerciseSlug: "plank", exerciseName: "Plank", targetSets: 3, targetReps: 0, targetSeconds: 45)
+            ]
+        ),
+        WorkoutTemplate(
+            name: "Upper Body",
+            subtitle: "Chest • Back • Arms",
+            estimatedMinutes: 55,
+            items: [
+                WorkoutTemplateItem(exerciseSlug: "dumbbellInclineBenchPress", exerciseName: "Dumbbell Incline Bench Press", targetSets: 4, targetReps: 10),
+                WorkoutTemplateItem(exerciseSlug: "cableSeatedRowWideHammerGrip", exerciseName: "Cable Hammer-Grip Wide Seated Row", targetSets: 4, targetReps: 10),
+                WorkoutTemplateItem(exerciseSlug: "dumbbellOverheadPress", exerciseName: "Dumbbell Shoulder Press", targetSets: 3, targetReps: 10),
+                WorkoutTemplateItem(exerciseSlug: "dumbbellBicepCurl", exerciseName: "Dumbbell Bicep Curl", targetSets: 3, targetReps: 12)
+            ]
+        ),
+        WorkoutTemplate(
+            name: "Deadlift Day",
+            subtitle: "Posterior Chain",
+            estimatedMinutes: 50,
+            items: [
+                WorkoutTemplateItem(exerciseSlug: "barbellDeadlift", exerciseName: "Barbell Deadlift", targetSets: 4, targetReps: 5),
+                WorkoutTemplateItem(exerciseSlug: "barbellRomanianDeadlift", exerciseName: "Barbell Romanian Deadlift", targetSets: 3, targetReps: 8),
+                WorkoutTemplateItem(exerciseSlug: "pullUp", exerciseName: "Pull-Up", targetSets: 3, targetReps: 8)
             ]
         )
     ]

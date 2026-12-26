@@ -3,57 +3,53 @@ import Foundation
 import AVFoundation
 #endif
 
-/// Voice and audio cues for the rest timer (30s, 15s, 3-2-1 countdown, and Get Ready / Go).
-/// Plays bundled MP3 assets via `AVAudioPlayer`, falling back to on-device speech synthesis
-/// if a sound file is unavailable in the current bundle.
+/// Rest-timer audio prompts using the original bundled MP3s
+/// (thirtySeconds / fifteenSeconds / getReady / countdown), on the
+/// original schedule: "30 seconds" at T-30, "15 seconds" at T-15,
+/// "Get ready" at T-5, and the 3-second countdown beeps at T-3.
+/// No text-to-speech: if a file is missing the cue is skipped.
 @MainActor
 public final class RestCuePlayer: ObservableObject {
     public static let shared = RestCuePlayer()
-    @Published public var isEnabled: Bool = true
+
+    @Published public var isEnabled: Bool {
+        didSet { UserDefaults.standard.set(isEnabled, forKey: Self.defaultsKey) }
+    }
+    private static let defaultsKey = "gymmi.restCueSoundsEnabled"
 
     #if canImport(AVFoundation)
-    private let synthesizer = AVSpeechSynthesizer()
     private var players: [String: AVAudioPlayer] = [:]
     private var activePlayer: AVAudioPlayer?
     #endif
 
-    private init() {}
+    private init() {
+        if UserDefaults.standard.object(forKey: Self.defaultsKey) == nil {
+            isEnabled = true
+        } else {
+            isEnabled = UserDefaults.standard.bool(forKey: Self.defaultsKey)
+        }
+    }
 
     public func handleRestTick(remaining: Int, preferHebrew: Bool) {
         guard isEnabled else { return }
         switch remaining {
-        case 30:
-            playCue(named: "thirtySeconds", fallbackText: preferHebrew ? "שלושים שניות" : "Thirty seconds", preferHebrew: preferHebrew)
-        case 15:
-            playCue(named: "fifteenSeconds", fallbackText: preferHebrew ? "חמש עשרה שניות" : "Fifteen seconds", preferHebrew: preferHebrew)
-        case 3:
-            playCue(named: "countdown", fallbackText: "3", preferHebrew: preferHebrew)
-        case 2:
-            playCue(named: "countdown", fallbackText: "2", preferHebrew: preferHebrew)
-        case 1:
-            playCue(named: "countdown", fallbackText: "1", preferHebrew: preferHebrew)
-        case 0:
-            playCue(named: "getReady", fallbackText: preferHebrew ? "קדימה, סט הבא" : "Get ready", preferHebrew: preferHebrew)
-        default:
-            break
+        case 30: playCue(named: "thirtySeconds")
+        case 15: playCue(named: "fifteenSeconds")
+        case 5: playCue(named: "getReady")
+        case 3: playCue(named: "countdown")
+        default: break
         }
     }
 
-    private func playCue(named name: String, fallbackText: String, preferHebrew: Bool) {
+    private func playCue(named name: String) {
         #if canImport(AVFoundation)
         configureAudioSession()
-
-        if let player = loadPlayer(named: name) {
-            synthesizer.stopSpeaking(at: .immediate)
-            activePlayer?.stop()
-            player.currentTime = 0
-            player.volume = 0.9
-            player.play()
-            activePlayer = player
-            return
-        }
-
-        speak(fallbackText, preferHebrew: preferHebrew)
+        guard let player = loadPlayer(named: name) else { return }
+        activePlayer?.stop()
+        player.currentTime = 0
+        player.volume = 0.9
+        player.play()
+        activePlayer = player
         #endif
     }
 
@@ -65,13 +61,12 @@ public final class RestCuePlayer: ObservableObject {
     }
 
     private func loadPlayer(named name: String) -> AVAudioPlayer? {
-        if let cached = players[name] {
-            return cached
-        }
-        guard let url = Bundle.main.url(forResource: name, withExtension: "mp3") else {
-            return nil
-        }
-        guard let player = try? AVAudioPlayer(contentsOf: url) else {
+        if let cached = players[name] { return cached }
+        // Sounds ship in the Sounds folder reference (and fall back to
+        // the bundle root).
+        let url = Bundle.main.url(forResource: name, withExtension: "mp3", subdirectory: "Sounds")
+            ?? Bundle.main.url(forResource: name, withExtension: "mp3")
+        guard let url, let player = try? AVAudioPlayer(contentsOf: url) else {
             return nil
         }
         player.prepareToPlay()
@@ -79,15 +74,4 @@ public final class RestCuePlayer: ObservableObject {
         return player
     }
     #endif
-
-    private func speak(_ text: String, preferHebrew: Bool) {
-        #if canImport(AVFoundation)
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: preferHebrew ? "he-IL" : "en-US")
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 1.05
-        utterance.volume = 0.9
-        synthesizer.stopSpeaking(at: .immediate)
-        synthesizer.speak(utterance)
-        #endif
-    }
 }
