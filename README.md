@@ -1,32 +1,44 @@
-# Gymmi — iPhone, iPhone Duo & Apple Watch Strength Tracker
+# Gymmi — iPhone & Apple Watch Strength Tracker
 
-אפליקציית כושר נייטיב (SwiftUI) מאוחדת לאייפון (`iOS 17+`, כולל התאמה מלאה ל-**iPhone Duo** סגור ופתוח) ול-Apple Watch (`watchOS 10+`), עם תמיכה מלאה בעברית (RTL) ובאנגלית (LTR).
+Native SwiftUI strength-training app for iPhone (`iOS 17+`, adaptive two-pane layout via `GymmiDuoSplit`) and Apple Watch (`watchOS 10+`), **English-only (LTR)**.
 
-## מבנה המאגר (גרסה אחת מאוחדת)
+## Repository Structure
 
 ```text
-├── Gymmi/                        # פרויקט Xcode הרשמי והיחיד
+├── Gymmi/                        # Unified Xcode project
 │   ├── Gymmi.xcodeproj
-│   ├── Gymmi/                    # אפליקציית iPhone (UI, Models, Services, Resources)
-│   ├── GymmiWatch/               # אפליקציית Apple Watch (HKWorkoutSession + CoreMotion + CoreML hooks)
-│   └── Shared/                   # מודלים משותפים ל-WatchConnectivity
+│   ├── Gymmi/                    # iPhone app (UI, Models, Services, Resources)
+│   ├── GymmiWatch/               # Apple Watch app (HKWorkoutSession + CoreMotion + CoreML)
+│   └── Shared/                   # Shared WatchConnectivity models
 ├── .github/workflows/
-│   └── ios-build.yml             # בניית CI ב-macOS (ללא הורדת exercise-assets)
-└── exercise-assets/              # ספריית הווידאו (נמשכת אוטומטית מהשרת/GitHub דרך Config.swift)
+│   └── ios-build.yml             # macOS CI build (iOS/watchOS Simulator + unsigned IPA artifact)
+└── exercise-assets/              # HLS demo videos (streamed from GitHub/server via Config.swift)
 ```
 
-## מה כלול באפליקציה
+## Features
 
-- **3 לשוניות נקיות (`ContentView.swift`)** — ללא `Feed`, עם `.tabViewStyle(.sidebarAdaptable)` ומעבר עברית/אנגלית (RTL/LTR):
-  - **`Workout`:** מד התאוששות שרירים מעגלי (`MuscleRecoveryGauge`) בקרוסלה עם גוון רקע דינמי, כפתורי **`Empty Workout`** ו-**`Generate`**, טיזר **`My Week`**, וקרוסלת **`My Templates`**.
-  - **`Trends`:** גרף התקדמות ברונזה עם קו ממוצע (`Avg.`) ו-4 מצבים (`Time` / `Volume` / `Sets` / `Calories`), כפתור **`Exercise Library`**, גריד `Stats` 2×2 + `Volume Lifted`, תרשים `Radar` לקבוצות שרירים, ורשימת תרגילים.
-  - **`Account` + `Settings`:** כרטיס פרופיל, סטטוס חיבור חי ל-Apple Watch, קישורים מהירים ל-`Workouts` / `Calendar` / `Templates` / `Exercises`, הגדרות יחידות (`kg`/`lb`, `Km`/`Mi`), יום תחילת שבוע, יעד דקות שבועי, מתג צלילי מנוחה, כתובת **`Video server`**, סנכרון `Apple Health`, וייצוא/ייבוא CSV.
-- **לוח שנה חודשי (`WorkoutCalendarView.swift`):** תצוגת `SUN`–`SAT` (עיגול לבן לאימון כוח, ליים לקרדיו). לחיצה על יום עם אימון פותחת את **`WorkoutDetailView`**.
-- **פרטי אימון ואימון פעיל (`WorkoutView.swift`):** סרגל סיכום, טיימר מנוחה מעגלי עם `RestCuePlayer`, לוג סטים, `Add Caption`, דיאגרמת שרירים, גרף דופק, אזורי דופק 1–5, `Source Template`, ו-`Volume Progression`.
-- **התאמה מלאה ל-iPhone Duo (`GymmiTheme.swift`):** `GymmiDuoSplit` (משתמש ב-`ArrangementView` ב-`iOS 27.1+` עם fallback לפי `horizontalSizeClass`), כל האוריינטציות פתוחות, ו-`UIRequiresFullScreen: false`.
-- **קיצורי Siri (`GymmiAppIntents.swift`):** Start Workout, Log Next Set, End Workout.
+- **3 focused tabs (`ContentView.swift`)** — English-only LTR with `.tabViewStyle(.sidebarAdaptable)`:
+  - **`Workout`:** Circular muscle recovery carousel (`MuscleRecoveryGauge`) with dynamic light/dark ambient tint, **`Empty Workout`** and **`Generate`** buttons, **`My Week`** teaser, and **`My Templates`** carousel.
+  - **`Trends`:** Progress chart with average line (`Avg.`) across 4 modes (`Time` / `Volume` / `Sets` / `Calories`), **`Exercise Library`** button, 2×2 `Stats` grid + `Volume Lifted`, muscle group `Radar` chart, and practiced exercise stats.
+  - **`Account` & `Settings`:** Profile card, live Apple Watch connection status, quick links to `Workouts` / `Calendar` / `Templates` / `Exercises`, separate weight (`kg`/`lb`) and distance (`Km`/`Mi`) units, week start day, weekly minutes goal, rest timer sound toggle, **`Video server`** override, `Apple Health` sync, and CSV/Excel (`.xlsx`) import/export.
+- **Monthly Calendar (`WorkoutCalendarView.swift`):** `SUN`–`SAT` grid (blue for strength, purple for cardio). Tapping a day opens **`WorkoutDetailView`** (or a picker when multiple workouts occur on the same day).
+- **Active Workout & Logging (`WorkoutView.swift`):** Summary bar, wall-clock rest timer synced across background/foreground (`scenePhase`) with `RestCuePlayer` audio cues, set logging (reps/time/distance, WU/CD/DS, RPE, supersets), notes/caption, muscle diagram, heart-rate chart & zones 1–5, `Source Template`, and `Volume Progression`.
+- **Apple Watch (`GymmiWatch/`):** `HKWorkoutSession` + `HKLiveWorkoutBuilder`, 50 Hz CoreMotion streaming, embedded `ExerciseDetectionModel.mlmodelc` + `RepCountModel.mlmodelc` with thread-safe rep counting, pause-aware elapsed timer, and live `WatchConnectivity` sync.
+- **Siri / Shortcuts (`GymmiAppIntents.swift`):** Start Workout, Log Next Set, End Workout.
 
-## פתיחה מהירה ב-Xcode (ללא הורדת `exercise-assets/`)
+## Recent Fixes
+
+- Switched app UI to English-only LTR and removed the Hebrew language toggle (legacy `gymmi_prefs.json` files remain compatible).
+- Fixed thread-safety race and stale-inference overwrite on `reset()` in `CoreMLRepCounter`, and removed unused per-bin detection-head loop for better Watch battery life.
+- Fixed Watch `elapsedSeconds` jump after Pause/Resume, added `WCSession.activationState` check before sending, and locked `MotionManager.start()` against double starts.
+- Fixed `WorkoutStore.applyWatchSetCompleted` to mark the first uncompleted set of the matching exercise instead of using a global index, and prevented late events from spawning duplicate open workouts.
+- Fixed `WorkoutStore.currentWeekStreak` so only the current week may be skipped.
+- Fixed `WorkoutStore.importCSV` (proper quote-aware CSV parser, unit conversion, `completed` column, real library slug/multiplier matching) and applied `tvl` `volumeMultiplier` on `.xlsx` imports.
+- Replaced countdown-tick rest timer with wall-clock `restEndsAt` + `scenePhase` sync, canceled pending alerts when adjusting to `0`, and stopped ticking finished workouts.
+- Fixed nested `NavigationStack` when opening `Exercises` from `Account`, multi-delete indexing in `TemplatesListView`, and distance editing in `TemplateEditorView`.
+- Switched `ExerciseThumbnailView` cache to bounded `NSCache`, fixed light-mode `recoveryAmbientColor` contrast, deactivated ducked `AVAudioSession` after rest cues, reported real HealthKit auth status and cardio workout types, fixed negative-weight warm-ups, moved shortcut observer to `.main`, fixed `RestCuePlayer` init order, and removed unused `NSUserTrackingUsageDescription`.
+
+## Quick Start in Xcode (skipping `exercise-assets/`)
 
 ```bash
 git clone --filter=blob:none --no-checkout https://github.com/ehindy/gymmi.git
@@ -36,6 +48,8 @@ git checkout main
 open Gymmi/Gymmi.xcodeproj
 ```
 
-ב-Xcode בחר את ה-**Team** שלך תחת **Signing & Capabilities** עבור `Gymmi` ו-`GymmiWatch`, ולחץ **Run (⌘R)** — או **Product → Archive** להעלאה ל-TestFlight.
+Select your **Team** under **Signing & Capabilities** for `Gymmi` and `GymmiWatch`, then press **Run (⌘R)** — or **Product → Archive** for TestFlight.
 
-> **הערה:** האפליקציה טוענת סרטוני תרגילים דרך `Config.swift` + `VideoURLBuilder.swift` + `video-links.json` (ניתן לשנות את כתובת השרת מתוך מסך ההגדרות באפליקציה), כך שאין צורך להוריד את תיקיית `exercise-assets/` למחשב.
+## Building an Unsigned `.ipa`
+
+Every push touching `Gymmi/**` runs `.github/workflows/ios-build.yml` on `macos-latest`, which builds both simulator targets and uploads **`Gymmi-unsigned-ipa`** as a downloadable GitHub Actions artifact (retained for 14 days).
