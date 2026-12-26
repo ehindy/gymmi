@@ -199,7 +199,7 @@ struct MuscleRadarChart: View {
                     for (idx, item) in entries.enumerated() {
                         let angle = (Double(idx) / Double(count)) * 2 * .pi - (.pi / 2)
                         let r = max(0.08, item.value / maxValue) * radius
-                        let pt = CGPoint(x: center.x + cos(angle) * r, y: center.y + sin(angle) * r)
+                        let pt = CGPoint(x: center.x + CGFloat(Darwin.cos(angle)) * r, y: center.y + CGFloat(Darwin.sin(angle)) * r)
                         if idx == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
                     }
                     path.closeSubpath()
@@ -210,7 +210,7 @@ struct MuscleRadarChart: View {
                     for (idx, item) in entries.enumerated() {
                         let angle = (Double(idx) / Double(count)) * 2 * .pi - (.pi / 2)
                         let r = max(0.08, item.value / maxValue) * radius
-                        let pt = CGPoint(x: center.x + cos(angle) * r, y: center.y + sin(angle) * r)
+                        let pt = CGPoint(x: center.x + CGFloat(Darwin.cos(angle)) * r, y: center.y + CGFloat(Darwin.sin(angle)) * r)
                         if idx == 0 { path.move(to: pt) } else { path.addLine(to: pt) }
                     }
                     path.closeSubpath()
@@ -224,7 +224,7 @@ struct MuscleRadarChart: View {
                         Text(item.label).font(.caption.bold()).foregroundStyle(GymmiTheme.textPrimary)
                         Text("\(Int(item.value))").font(.caption2.monospacedDigit()).foregroundStyle(GymmiTheme.bronze)
                     }
-                    .position(x: center.x + cos(angle) * labelR, y: center.y + sin(angle) * labelR)
+                    .position(x: center.x + CGFloat(Darwin.cos(angle)) * labelR, y: center.y + CGFloat(Darwin.sin(angle)) * labelR)
                 }
             }
         }
