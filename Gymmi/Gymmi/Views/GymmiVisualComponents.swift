@@ -226,3 +226,40 @@ struct MuscleRadarChart: View {
         .frame(height: 260)
     }
 }
+
+/// Bundled 84px exercise thumbnail (<slug>-thumbnail.jpg in the
+/// Thumbnails folder reference; 580 of 585 exercises have one).
+struct ExerciseThumbnailView: View {
+    let slug: String
+    var size: CGFloat = 52
+
+    private static var cache: [String: UIImage] = [:]
+
+    private var image: UIImage? {
+        if let cached = Self.cache[slug] { return cached }
+        guard let path = Bundle.main.path(
+            forResource: "\(slug)-thumbnail", ofType: "jpg",
+            inDirectory: "Thumbnails"),
+              let loaded = UIImage(contentsOfFile: path) else { return nil }
+        Self.cache[slug] = loaded
+        return loaded
+    }
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    GymmiTheme.surfaceElevated
+                    Image(systemName: "dumbbell.fill")
+                        .foregroundStyle(GymmiTheme.textTertiary)
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+    }
+}
